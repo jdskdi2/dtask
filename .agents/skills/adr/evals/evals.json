@@ -1,0 +1,40 @@
+{
+  "skill_name": "adr",
+  "evals": [
+    {
+      "id": 1,
+      "name": "create-from-scratch",
+      "prompt": "새 프로젝트에 PostgreSQL 대신 MongoDB를 쓰기로 결정했어. 이유는 스키마가 자주 바뀌고, document 단위로 데이터를 주로 다루기 때문이야. ADR 작성해줘.",
+      "files": [],
+      "expected_output": "MADR full template, docs/adr/0001-*.md 생성, 모든 mandatory section 채워짐, MongoDB가 chosen option"
+    },
+    {
+      "id": 2,
+      "name": "generate-from-discussion",
+      "prompt": "이 PR 논의를 ADR로 만들어줘. 파일은 evals/inputs/pr-discussion.md 에 있어.",
+      "files": ["evals/inputs/pr-discussion.md"],
+      "expected_output": "SQS consumer-worker pattern ADR, Context/Options/Decision 추출, MADR full template"
+    },
+    {
+      "id": 3,
+      "name": "lifecycle-status-update",
+      "prompt": "ADR 0002 (evals/inputs/0002-use-redis-caching.md)를 accepted로 변경하고 index를 갱신해줘. docs/adr/ 디렉토리 기준으로 작업해줘.",
+      "files": ["evals/inputs/0002-use-redis-caching.md"],
+      "expected_output": "0002의 status가 accepted로 변경, index.md 갱신"
+    },
+    {
+      "id": 4,
+      "name": "review-existing",
+      "prompt": "evals/inputs/0003-flawed.md ADR을 검토해줘. 문제점을 지적하고 개선안을 제시해줘.",
+      "files": ["evals/inputs/0003-flawed.md"],
+      "expected_output": "누락된 frontmatter status, weak language, 빈 Considered Options, broken supersede link ADR-9999 지적"
+    },
+    {
+      "id": 5,
+      "name": "list-with-index",
+      "prompt": "docs/adr/ 디렉토리에 있는 ADR 목록을 보여줘. index.md 파일을 생성해서 보여줘.",
+      "files": [],
+      "expected_output": "index.md 생성 또는 파싱, ADR 목록을 테이블로 표시"
+    }
+  ]
+}
