@@ -243,5 +243,7 @@ export function generateId(prefix: string = 'item'): string {
 export function detectFileType(content: string): 'project' | 'task' | 'unknown' {
   if (content.includes('## Milestones')) return 'project';
   if (content.includes('## Subtasks') || /^status:/m.test(content)) return 'task';
+  if (/^tags:\s*\[.*?\bproject\b.*?\]/m.test(content)) return 'project';
+  if (/^tags:\s*\[.*?\btask\b.*?\]/m.test(content)) return 'task';
   return 'unknown';
 }

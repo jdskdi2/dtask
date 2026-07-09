@@ -17,7 +17,7 @@ afterEach(() => {
   if (existsSync(TEST_PROJECTS_DIR)) {
     rmSync(TEST_PROJECTS_DIR, { recursive: true, force: true });
   }
-  process.env.DTASK_PROJECTS_DIR = undefined;
+  delete process.env.DTASK_PROJECTS_DIR;
   resetStore();
 });
 

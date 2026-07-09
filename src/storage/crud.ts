@@ -3,16 +3,19 @@ import { join } from 'node:path';
 import type { Project, Task } from '../core/types.ts';
 import { parseProject, parseTask, serializeProject, serializeTask, detectFileType } from './parser.ts';
 
-const PROJECTS_DIR = process.env.DTASK_PROJECTS_DIR || 'projects';
+function projectsDir(): string {
+  return process.env.DTASK_PROJECTS_DIR || 'projects';
+}
 
 export function ensureProjectsDir(): void {
-  if (!existsSync(PROJECTS_DIR)) {
-    mkdirSync(PROJECTS_DIR, { recursive: true });
+  const dir = projectsDir();
+  if (!existsSync(dir)) {
+    mkdirSync(dir, { recursive: true });
   }
 }
 
 export function projectFilePath(id: string): string {
-  return join(PROJECTS_DIR, `${id}.md`);
+  return join(projectsDir(), `${id}.md`);
 }
 
 export function readProjectFromDisk(id: string): Project | undefined {
@@ -52,18 +55,19 @@ export function deleteFileFromDisk(id: string): void {
 
 export function listMarkdownFiles(): string[] {
   ensureProjectsDir();
-  const files = readdirSync(PROJECTS_DIR);
+  const files = readdirSync(projectsDir());
   return files.filter(f => f.endsWith('.md')).map(f => f.replace(/\.md$/, ''));
 }
 
 export function loadAllFromDisk(): { projects: Project[]; tasks: Task[] } {
   ensureProjectsDir();
-  const files = readdirSync(PROJECTS_DIR).filter(f => f.endsWith('.md'));
+  const dir = projectsDir();
+  const files = readdirSync(dir).filter(f => f.endsWith('.md'));
   const projects: Project[] = [];
   const tasks: Task[] = [];
 
   for (const file of files) {
-    const fp = join(PROJECTS_DIR, file);
+    const fp = join(dir, file);
     const raw = readFileSync(fp, 'utf-8');
     const id = file.replace(/\.md$/, '');
     const type = detectFileType(raw);

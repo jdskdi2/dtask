@@ -1,0 +1,12 @@
+---
+id: task-i5hq9p
+created: 2026-07-09
+modified: 2026-07-09
+status: in-progress
+tags: [task]
+---
+
+# Design markdown parser
+
+## Description
+Implement custom frontmatter and body parser for blog posts
