@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Project, Task } from '../core/types.ts';
 import { parseProject, parseTask, serializeProject, serializeTask, detectFileType } from './parser.ts';
 
-const PROJECTS_DIR = 'projects';
+const PROJECTS_DIR = process.env.DTASK_PROJECTS_DIR || 'projects';
 
 export function ensureProjectsDir(): void {
   if (!existsSync(PROJECTS_DIR)) {

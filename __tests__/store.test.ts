@@ -1,11 +1,27 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { rmSync, existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { getStore, resetStore } from '../src/core/store.ts';
 
-describe('Store', () => {
-  beforeEach(() => {
-    resetStore();
-  });
+const TEST_PROJECTS_DIR = join(import.meta.dirname, 'testprojects');
 
+beforeEach(() => {
+  if (!existsSync(TEST_PROJECTS_DIR)) {
+    mkdirSync(TEST_PROJECTS_DIR, { recursive: true });
+  }
+  process.env.DTASK_PROJECTS_DIR = TEST_PROJECTS_DIR;
+  resetStore();
+});
+
+afterEach(() => {
+  if (existsSync(TEST_PROJECTS_DIR)) {
+    rmSync(TEST_PROJECTS_DIR, { recursive: true, force: true });
+  }
+  process.env.DTASK_PROJECTS_DIR = undefined;
+  resetStore();
+});
+
+describe('Store', () => {
   it('creates and retrieves a project', () => {
     const store = getStore();
     const p = store.createProject('My Project', 'Description');

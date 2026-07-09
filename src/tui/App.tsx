@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { Box, useInput } from 'ink';
+import { useState, useCallback, useEffect } from 'react';
+import { Box, useInput, useStdout } from 'ink';
 import TabBar from './components/TabBar.tsx';
 import StatusBar from './components/StatusBar.tsx';
 import Dashboard from './views/Dashboard.tsx';
@@ -10,6 +10,17 @@ import { getStore } from '../core/store.ts';
 type View = 'dashboard' | 'explorer';
 
 export default function App() {
+  const { stdout } = useStdout();
+  const [termHeight, setTermHeight] = useState(stdout.rows - 1);
+
+  useEffect(() => {
+    function onResize() {
+      setTermHeight(stdout.rows - 1);
+    }
+    stdout.on('resize', onResize);
+    return () => { stdout.off('resize', onResize); };
+  }, [stdout]);
+
   const [view, setView] = useState<View>('dashboard');
   const [showHelp, setShowHelp] = useState(false);
   const [searchActive, setSearchActive] = useState(false);
@@ -69,32 +80,30 @@ export default function App() {
     setTimeout(() => setErrorMessage(undefined), 5000);
   }, []);
 
-  const content = showHelp ? (
-    <HelpModal onClose={() => setShowHelp(false)} />
-  ) : (
-    <Box flexDirection="column" flexGrow={1}>
+  return (
+    <Box flexDirection="column" height={termHeight}>
       <TabBar activeView={view} />
-      <Box flexGrow={1}>
-        {view === 'dashboard' ? (
+      {showHelp ? (
+        <Box flexGrow={1}>
+          <HelpModal onClose={() => setShowHelp(false)} />
+        </Box>
+      ) : view === 'dashboard' ? (
+        <Box flexGrow={1}>
           <Dashboard
             onError={handleError}
             store={store}
             searchQuery={searchActive ? searchQuery : ''}
           />
-        ) : (
+        </Box>
+      ) : (
+        <Box flexGrow={1}>
           <Explorer
             onError={handleError}
             store={store}
             searchQuery={searchActive ? searchQuery : ''}
           />
-        )}
-      </Box>
-    </Box>
-  );
-
-  return (
-    <Box flexDirection="column" width="100%" height="100%">
-      {content}
+        </Box>
+      )}
       <StatusBar
         view={view}
         searchActive={searchActive}

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { parseProject, parseTask, serializeProject, serializeTask, parseTaskStatus } from '../src/storage/parser.ts';
-import type { Project, Task } from '../src/core/types.ts';
 
 const SAMPLE_PROJECT = `---
 id: proj-test

@@ -12,7 +12,7 @@ export default function DetailPanel({ task, store }: DetailPanelProps) {
   const statusColor = task.status === 'done' ? '#B8E0C4' : task.status === 'in-progress' ? '#B8D4E8' : '#D0D0D0';
 
   return (
-    <Box flexDirection="column" paddingX={2} paddingY={1} backgroundColor="#FEFCF8">
+    <Box flexDirection="column" paddingX={2} paddingY={1}>
       <Text bold color="#3A3A4A">{task.title}</Text>
 
       <Box marginTop={1}>

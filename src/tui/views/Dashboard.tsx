@@ -10,6 +10,8 @@ interface DashboardProps {
   searchQuery: string;
 }
 
+type Section = 'cards' | 'in-progress' | 'upcoming' | 'done-this-week' | 'done-last-week';
+
 export default function Dashboard({ onError: _onError, store, searchQuery }: DashboardProps) {
   const [focusIdx, setFocusIdx] = useState(0);
 
@@ -30,24 +32,35 @@ export default function Dashboard({ onError: _onError, store, searchQuery }: Das
     .filter(t => t.status === 'done')
     .filter(t => !searchQuery || t.title.toLowerCase().includes(searchQuery.toLowerCase()));
 
-  type SectionKey = 'projects' | 'in-progress' | 'upcoming' | 'done-week';
-  const sections: { key: SectionKey; label: string; count: number }[] = [
-    { key: 'projects', label: 'Projects', count: projects.length },
-    { key: 'in-progress', label: 'In Progress', count: inProgress.length },
-    { key: 'upcoming', label: 'Upcoming', count: upcoming.length },
-    { key: 'done-week', label: 'Done', count: doneItems.length },
+  const cycle: TaskStatus[] = ['todo', 'in-progress', 'done'];
+
+  const sections: { key: Section; len: number }[] = [
+    { key: 'cards', len: projects.length },
+    { key: 'in-progress', len: inProgress.length },
+    { key: 'upcoming', len: upcoming.length },
+    { key: 'done-this-week', len: doneItems.length },
+    { key: 'done-last-week', len: 0 },
   ];
 
-  const sectionStart: Record<SectionKey, number> = {
-    'projects': 0,
-    'in-progress': projects.length,
-    'upcoming': projects.length + inProgress.length,
-    'done-week': projects.length + inProgress.length + upcoming.length,
-  };
+  const totalItems = sections.reduce((a, s) => a + s.len, 0);
 
-  const totalItems = projects.length + inProgress.length + upcoming.length + doneItems.length;
+  function getSection(idx: number): Section {
+    let acc = 0;
+    for (const s of sections) {
+      acc += s.len;
+      if (idx < acc) return s.key;
+    }
+    return 'done-last-week';
+  }
 
-  const cycle: TaskStatus[] = ['todo', 'in-progress', 'done'];
+  function sectionOffset(idx: number): number {
+    let acc = 0;
+    for (const s of sections) {
+      if (idx < acc + s.len) return idx - acc;
+      acc += s.len;
+    }
+    return 0;
+  }
 
   useInput((_input: string, key) => {
     if (key.downArrow || _input === 'j') {
@@ -55,93 +68,61 @@ export default function Dashboard({ onError: _onError, store, searchQuery }: Das
     } else if (key.upArrow || _input === 'k') {
       setFocusIdx(i => Math.max(i - 1, 0));
     } else if (key.return || _input === ' ') {
-      let section: SectionKey = 'projects';
-      for (const s of sections) {
-        if (focusIdx >= sectionStart[s.key]) section = s.key;
-      }
-      if (section !== 'projects') {
-        const offset = focusIdx - sectionStart[section];
-        let tasks: Task[] = [];
-        if (section === 'in-progress') tasks = inProgress;
-        else if (section === 'upcoming') tasks = upcoming;
-        else tasks = doneItems;
-        const t = tasks[offset];
-        if (t) {
-          const idx = cycle.indexOf(t.status);
-          const next = cycle[(idx + 1) % 3] as TaskStatus;
-          store.updateTaskStatus(t.id, next);
-        }
+      const s = getSection(focusIdx);
+      const off = sectionOffset(focusIdx);
+      let task: Task | undefined;
+      if (s === 'in-progress') task = inProgress[off];
+      else if (s === 'upcoming') task = upcoming[off];
+      else if (s === 'done-this-week') task = doneItems[off];
+      if (task) {
+        const idx = cycle.indexOf(task.status);
+        const next: TaskStatus = idx >= 0 ? (cycle[(idx + 1) % 3] ?? 'todo') : 'todo';
+        store.updateTaskStatus(task.id, next);
       }
     }
   });
 
   return (
-    <Box flexDirection="row" flexGrow={1} paddingX={1}>
-      <Box flexDirection="column" minWidth={32}>
-        <Text bold color="#8A8A9A">Projects</Text>
-        <Box flexDirection="row" flexWrap="wrap">
-          {projects.length === 0 && (
-            <Text color="#8A8A9A">No projects</Text>
-          )}
-          {projects.map((p, i) => (
-            <ProjectCard
-              key={p.id}
-              project={p}
-              selected={focusIdx === i}
-            />
-          ))}
-        </Box>
+    <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
+      <Box flexDirection="row" flexWrap="wrap" gap={1}>
+        {projects.length === 0 && <Text color="#8A8A9A">No projects</Text>}
+        {projects.map((p, i) => (
+          <ProjectCard key={p.id} project={p} selected={focusIdx === i} />
+        ))}
       </Box>
 
-      <Box flexDirection="column" flexGrow={1} paddingLeft={1}>
-        <Text bold color="#8A8A9A">In Progress ({inProgress.length})</Text>
-        {inProgress.length === 0 && (
-          <Text color="#8A8A9A">No tasks</Text>
-        )}
-        {inProgress.map((t, i) => {
-          const globalIdx = projects.length + i;
-          return (
-            <TaskListItem
-              key={t.id}
-              task={t}
-              selected={focusIdx === globalIdx}
-            />
-          );
-        })}
+      <Box flexDirection="row" flexGrow={1} marginTop={1} gap={1}>
+        <Box flexDirection="column" flexGrow={1} borderStyle="round" borderColor="#D8D0C8" paddingX={1} paddingY={1}>
+          <Text bold color="#8A8A9A"> In Progress ({inProgress.length})</Text>
+          {inProgress.length === 0 && <Text color="#8A8A9A">  No tasks</Text>}
+          {inProgress.map((t, i) => {
+            const gi = projects.length + i;
+            return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
+          })}
 
-        <Box marginTop={1}>
-          <Text bold color="#8A8A9A">Upcoming ({upcoming.length})</Text>
-        </Box>
-        {upcoming.length === 0 && (
-          <Text color="#8A8A9A">No tasks</Text>
-        )}
-        {upcoming.map((t, i) => {
-          const globalIdx = projects.length + inProgress.length + i;
-          return (
-            <TaskListItem
-              key={t.id}
-              task={t}
-              selected={focusIdx === globalIdx}
-            />
-          );
-        })}
+          <Text color="#D8D0C8">{'─'.repeat(30)}</Text>
 
-        <Box marginTop={1}>
-          <Text bold color="#8A8A9A">Done ({doneItems.length})</Text>
+          <Text bold color="#8A8A9A"> Done This Week</Text>
+          {doneItems.length === 0 && <Text color="#8A8A9A">  No tasks</Text>}
+          {doneItems.map((t, i) => {
+            const gi = projects.length + inProgress.length + upcoming.length + i;
+            return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
+          })}
         </Box>
-        {doneItems.length === 0 && (
-          <Text color="#8A8A9A">No tasks</Text>
-        )}
-        {doneItems.map((t, i) => {
-          const globalIdx = projects.length + inProgress.length + upcoming.length + i;
-          return (
-            <TaskListItem
-              key={t.id}
-              task={t}
-              selected={focusIdx === globalIdx}
-            />
-          );
-        })}
+
+        <Box flexDirection="column" flexGrow={1} borderStyle="round" borderColor="#D8D0C8" paddingX={1} paddingY={1}>
+          <Text bold color="#8A8A9A"> Upcoming ({upcoming.length})</Text>
+          {upcoming.length === 0 && <Text color="#8A8A9A">  No tasks</Text>}
+          {upcoming.map((t, i) => {
+            const gi = projects.length + inProgress.length + i;
+            return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
+          })}
+
+          <Text color="#D8D0C8">{'─'.repeat(30)}</Text>
+
+          <Text bold color="#8A8A9A"> Done Last Week</Text>
+          <Text color="#8A8A9A">  No tasks</Text>
+        </Box>
       </Box>
     </Box>
   );
