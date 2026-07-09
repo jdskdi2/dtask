@@ -7,6 +7,7 @@ const MODIFIED_RE = /^modified:\s*(.+)$/m;
 const TAGS_RE = /^tags:\s*\[(.*?)\]$/m;
 const STATUS_RE = /^status:\s*(.+)$/m;
 const PARENT_RE = /^parent:\s*(.+)$/m;
+const PROJECT_RE = /^project:\s*(.+)$/m;
 const H1_RE = /^# (.+)$/m;
 const DESC_RE = /^## Description\n([\s\S]*?)(?=\n## |$)/m;
 const MILESTONE_RE_G = /^-\s*\[([ x>])\]\s*(\d{4}-\d{2}-\d{2}):\s*(.+)$/gm;
@@ -117,6 +118,7 @@ export function parseTask(content: string, fileId: string): ParseResult {
   const tags = parseTags(extractField(fmBody, TAGS_RE) || '');
   const status: TaskStatus = parseTaskStatus(extractField(fmBody, STATUS_RE));
   const parent = extractField(fmBody, PARENT_RE) || undefined;
+  const project = extractField(fmBody, PROJECT_RE) || undefined;
 
   const title = extractField(body, H1_RE) || fileId;
   const description = extractField(body, DESC_RE) || '';
@@ -144,6 +146,7 @@ export function parseTask(content: string, fileId: string): ParseResult {
     description,
     status,
     parent,
+    project,
     inlineSubtasks,
     fileSubtaskIds,
   };
@@ -212,6 +215,9 @@ export function serializeTask(t: Task): string {
   lines.push(`tags: [${t.tags.join(', ')}]`);
   if (t.parent) {
     lines.push(`parent: ${t.parent}`);
+  }
+  if (t.project) {
+    lines.push(`project: ${t.project}`);
   }
   lines.push('---');
   lines.push('');

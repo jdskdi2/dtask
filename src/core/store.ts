@@ -118,6 +118,7 @@ function createStore(initial: StoreData) {
         status: 'todo',
         inlineSubtasks: [],
         fileSubtaskIds: [],
+        project: projectId,
       };
       data.tasks[id] = task;
 
@@ -159,8 +160,9 @@ function createStore(initial: StoreData) {
           persistTask(parent.id);
         }
       }
-      for (const p of Object.values(data.projects)) {
-        if (p && p.taskIds.includes(id)) {
+      if (t.project) {
+        const p = data.projects[t.project];
+        if (p) {
           p.taskIds = p.taskIds.filter(tid => tid !== id);
           persistProject(p.id);
         }

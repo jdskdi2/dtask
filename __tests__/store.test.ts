@@ -39,10 +39,20 @@ describe('Store', () => {
     const t = store.createTask(p.id, 'Task 1');
     expect(t.id).toBeTruthy();
     expect(t.status).toBe('todo');
+    expect(t.project).toBe(p.id);
 
     const tasks = store.getTasks(p.id);
     expect(tasks).toHaveLength(1);
     expect(tasks[0]!.id).toBe(t.id);
+  });
+
+  it('sets project field on created task', () => {
+    const store = getStore();
+    const p = store.createProject('Project', '');
+    const t = store.createTask(p.id, 'Task');
+    expect(t.project).toBe(p.id);
+    const retrieved = store.getTask(t.id);
+    expect(retrieved!.project).toBe(p.id);
   });
 
   it('cycles task status', () => {

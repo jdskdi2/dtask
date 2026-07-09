@@ -4,6 +4,7 @@ created: 2026-07-09
 modified: 2026-07-09
 status: done
 tags: [task]
+project: proj-3466nr
 ---
 
 # Full-text search

@@ -27,6 +27,7 @@ created: 2026-07-08
 modified: 2026-07-09
 status: in-progress
 tags: [task, feature]
+project: proj-test
 ---
 
 # Test Task
@@ -37,6 +38,20 @@ A test task
 ## Subtasks
 - [x] Subtask done
 - [ ] Subtask pending
+`;
+
+const SAMPLE_TASK_NO_PROJECT = `---
+id: task-no-proj
+created: 2026-07-08
+modified: 2026-07-09
+status: todo
+tags: [task]
+---
+
+# Orphan Task
+
+## Description
+No project assigned
 `;
 
 describe('parseProject', () => {
@@ -67,9 +82,20 @@ describe('parseTask', () => {
     expect(result.task).toBeDefined();
     expect(result.task!.id).toBe('task-test-1');
     expect(result.task!.status).toBe('in-progress');
+    expect(result.task!.project).toBe('proj-test');
     expect(result.task!.inlineSubtasks).toHaveLength(2);
     expect(result.task!.inlineSubtasks[0]!.done).toBe(true);
     expect(result.task!.inlineSubtasks[1]!.done).toBe(false);
+  });
+
+  it('parses project field from frontmatter', () => {
+    const result = parseTask(SAMPLE_TASK, 'task-test-1');
+    expect(result.task!.project).toBe('proj-test');
+  });
+
+  it('parses task without project field', () => {
+    const result = parseTask(SAMPLE_TASK_NO_PROJECT, 'task-no-proj');
+    expect(result.task!.project).toBeUndefined();
   });
 });
 
@@ -106,6 +132,19 @@ describe('serializeTask', () => {
     const reparsed = parseTask(serialized, 'task-test-1');
     expect(reparsed.task!.id).toBe(parsed.task!.id);
     expect(reparsed.task!.status).toBe(parsed.task!.status);
+    expect(reparsed.task!.project).toBe(parsed.task!.project);
     expect(reparsed.task!.inlineSubtasks).toHaveLength(parsed.task!.inlineSubtasks.length);
+  });
+
+  it('serializes project field in frontmatter', () => {
+    const parsed = parseTask(SAMPLE_TASK, 'task-test-1');
+    const serialized = serializeTask(parsed.task!);
+    expect(serialized).toContain('project: proj-test');
+  });
+
+  it('omits project field when undefined', () => {
+    const task = parseTask(SAMPLE_TASK_NO_PROJECT, 'task-no-proj').task!;
+    const serialized = serializeTask(task);
+    expect(serialized).not.toContain('project:');
   });
 });
