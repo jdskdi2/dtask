@@ -1,0 +1,53 @@
+export type TaskStatus = 'todo' | 'in-progress' | 'done';
+export type MilestoneStatus = 'future' | 'active' | 'done';
+
+export interface InlineSubtask {
+  text: string;
+  done: boolean;
+}
+
+export interface FileSubtaskRef {
+  taskId: string;
+}
+
+export interface Milestone {
+  date: string;
+  title: string;
+  status: MilestoneStatus;
+}
+
+export interface MilestoneChange {
+  date: string;
+  description: string;
+}
+
+export interface Project {
+  id: string;
+  created: string;
+  modified: string;
+  tags: string[];
+  title: string;
+  description: string;
+  milestones: Milestone[];
+  milestoneChanges: MilestoneChange[];
+  taskIds: string[];
+}
+
+export interface Task {
+  id: string;
+  created: string;
+  modified: string;
+  tags: string[];
+  title: string;
+  description: string;
+  status: TaskStatus;
+  parent?: string;
+  inlineSubtasks: InlineSubtask[];
+  fileSubtaskIds: string[];
+}
+
+export type StoreData = {
+  projects: Record<string, Project>;
+  tasks: Record<string, Task>;
+  projectOrder: string[];
+};

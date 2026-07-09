@@ -1,0 +1,81 @@
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Project, Task } from '../core/types.ts';
+import { parseProject, parseTask, serializeProject, serializeTask, detectFileType } from './parser.ts';
+
+const PROJECTS_DIR = 'projects';
+
+export function ensureProjectsDir(): void {
+  if (!existsSync(PROJECTS_DIR)) {
+    mkdirSync(PROJECTS_DIR, { recursive: true });
+  }
+}
+
+export function projectFilePath(id: string): string {
+  return join(PROJECTS_DIR, `${id}.md`);
+}
+
+export function readProjectFromDisk(id: string): Project | undefined {
+  const fp = projectFilePath(id);
+  if (!existsSync(fp)) return undefined;
+  const raw = readFileSync(fp, 'utf-8');
+  const result = parseProject(raw, id);
+  return result.project;
+}
+
+export function writeProjectToDisk(p: Project): void {
+  ensureProjectsDir();
+  const content = serializeProject(p);
+  writeFileSync(projectFilePath(p.id), content, 'utf-8');
+}
+
+export function readTaskFromDisk(id: string): Task | undefined {
+  const fp = projectFilePath(id);
+  if (!existsSync(fp)) return undefined;
+  const raw = readFileSync(fp, 'utf-8');
+  const result = parseTask(raw, id);
+  return result.task;
+}
+
+export function writeTaskToDisk(t: Task): void {
+  ensureProjectsDir();
+  const content = serializeTask(t);
+  writeFileSync(projectFilePath(t.id), content, 'utf-8');
+}
+
+export function deleteFileFromDisk(id: string): void {
+  const fp = projectFilePath(id);
+  if (existsSync(fp)) {
+    writeFileSync(fp, ''); // clear content, keep file as tombstone concept
+  }
+}
+
+export function listMarkdownFiles(): string[] {
+  ensureProjectsDir();
+  const files = readdirSync(PROJECTS_DIR);
+  return files.filter(f => f.endsWith('.md')).map(f => f.replace(/\.md$/, ''));
+}
+
+export function loadAllFromDisk(): { projects: Project[]; tasks: Task[] } {
+  ensureProjectsDir();
+  const files = readdirSync(PROJECTS_DIR).filter(f => f.endsWith('.md'));
+  const projects: Project[] = [];
+  const tasks: Task[] = [];
+
+  for (const file of files) {
+    const fp = join(PROJECTS_DIR, file);
+    const raw = readFileSync(fp, 'utf-8');
+    const id = file.replace(/\.md$/, '');
+    const type = detectFileType(raw);
+
+    if (type === 'project') {
+      const result = parseProject(raw, id);
+      if (result.project) projects.push(result.project);
+    } else if (type === 'task') {
+      const result = parseTask(raw, id);
+      if (result.task) tasks.push(result.task);
+    }
+  }
+
+  return { projects, tasks };
+}

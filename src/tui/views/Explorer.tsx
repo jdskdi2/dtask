@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { Box, Text, useInput } from 'ink';
+import type { Store } from '../../core/store.ts';
+import type { Task } from '../../core/types.ts';
+import TaskTreeItem from '../components/TaskTreeItem.tsx';
+import DetailPanel from '../components/DetailPanel.tsx';
+
+interface ExplorerProps {
+  onError: (msg: string) => void;
+  store: Store;
+  searchQuery: string;
+}
+
+interface FlatItem {
+  type: 'project' | 'task';
+  id: string;
+  depth: number;
+  parentId?: string;
+}
+
+export default function Explorer({ onError: _onError, store, searchQuery }: ExplorerProps) {
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [focusIdx, setFocusIdx] = useState(0);
+  const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);
+
+  const projects = store.getProjects().filter(p => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return p.title.toLowerCase().includes(q);
+  });
+
+  const flatItems: FlatItem[] = [];
+  for (const p of projects) {
+    flatItems.push({ type: 'project', id: p.id, depth: 0 });
+    if (expanded.has(p.id)) {
+      const tasks = store.getTasks(p.id).filter(t => {
+        if (!searchQuery) return true;
+        return t.title.toLowerCase().includes(searchQuery.toLowerCase());
+      });
+      for (const t of tasks) {
+        flatItems.push({ type: 'task', id: t.id, depth: 1, parentId: p.id });
+      }
+    }
+  }
+
+  const toggleExpand = (id: string) => {
+    setExpanded(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  useInput((_input: string, key) => {
+    if (key.downArrow || _input === 'j') {
+      setFocusIdx(i => Math.min(i + 1, flatItems.length - 1));
+    } else if (key.upArrow || _input === 'k') {
+      setFocusIdx(i => Math.max(i - 1, 0));
+    } else if (key.rightArrow || _input === 'l') {
+      const item = flatItems[focusIdx];
+      if (item && item.type === 'project') toggleExpand(item.id);
+    } else if (key.leftArrow || _input === 'h') {
+      const item = flatItems[focusIdx];
+      if (item && item.type === 'project' && expanded.has(item.id)) toggleExpand(item.id);
+    } else if (key.return) {
+      const item = flatItems[focusIdx];
+      if (item) {
+        if (item.type === 'project') toggleExpand(item.id);
+        else {
+          const task = store.getTask(item.id);
+          if (task) setSelectedTask(task);
+        }
+      }
+    } else if (_input === ' ') {
+      const item = flatItems[focusIdx];
+      if (item && item.type === 'task') {
+        store.cycleTaskStatus(item.id);
+      }
+    } else if (_input === 'n') {
+      const item = flatItems[focusIdx];
+      if (item && item.parentId) {
+        store.createTask(item.parentId, 'New task');
+      }
+    }
+  });
+
+  const focusedItem = flatItems[focusIdx];
+  const displayTask = selectedTask || (focusedItem?.type === 'task' ? store.getTask(focusedItem.id) : undefined);
+
+  return (
+    <Box flexDirection="row" flexGrow={1}>
+      <Box minWidth={30} flexDirection="column" paddingX={1}>
+        <Text bold color="#8A8A9A">Project Tree</Text>
+        {flatItems.length === 0 && (
+          <Text color="#8A8A9A">No projects</Text>
+        )}
+        {flatItems.map((item, i) => {
+          if (item.type === 'project') {
+            const p = store.getProject(item.id);
+            const isExpanded = expanded.has(item.id);
+            const sym = isExpanded ? '\u25BC' : '\u25B6';
+            return (
+              <Text key={item.id} backgroundColor={i === focusIdx ? '#C8DFE8' : undefined} color="#3A3A4A">
+                {'  '.repeat(item.depth)}{sym} {p?.title || item.id}
+              </Text>
+            );
+          }
+          const t = store.getTask(item.id);
+          if (!t) return null;
+          return (
+            <TaskTreeItem
+              key={t.id}
+              task={t}
+              depth={item.depth}
+              selected={i === focusIdx}
+            />
+          );
+        })}
+      </Box>
+
+      <Box flexGrow={1} paddingLeft={1}>
+        {displayTask ? (
+          <DetailPanel task={displayTask} store={store} />
+        ) : (
+          <Box paddingX={2} paddingY={1}>
+            <Text color="#8A8A9A">Select a task to view details</Text>
+          </Box>
+        )}
+      </Box>
+    </Box>
+  );
+}
