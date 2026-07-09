@@ -63,18 +63,13 @@ npx tsx src/cli/index.ts   # 직접 실행
 
 ## Skills 라우팅
 
-`.agents/skills/` 디렉토리의 skill은 프로젝트 전역에 적용됩니다.
-각 skill의 SKILL.md description에 따라 자동으로 로드됩니다.
-
-| Skill | 트리거 |
-|-------|--------|
-| karpathy-guidelines | 모든 코딩/리뷰/리팩터링 작업 |
-
-새 skill 추가시:
-1. `.agents/skills/<name>/SKILL.md` 생성
-2. SKILL.md frontmatter의 `description`에 트리거 조건 명시
-3. 상단 표에 라우팅 정보 추가
+1. karpathy-guideline
+   - 모든 코딩/리뷰/리팩터링 작업 시 karpathy-guideline 호출
+2. adr
+   - Create, manage, and review Architectural Decision Records (ADRs)
+   - ADR 작성이 필요한 경우 먼저 "ADR 작성을 제안합니다."라고 말하세요.
 
 ## 참고
 
-전체 요구사항은 `docs/requirements.md` 참조. 이 AGENTS.md는 요구사항의 핵심만 요약한 것이므로, 상세 설계/스펙은 반드시 해당 문서를 먼저 읽을 것.
+1. `docs/requirements.md`: Requirements, Detail specification
+2. `docs/adr`: Architectural Decision Records

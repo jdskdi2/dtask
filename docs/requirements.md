@@ -11,63 +11,101 @@ TUI (Terminal UI)와 CLI 두 가지 방식으로 조작할 수 있다.
 - Obsidian을 지식 관리 도구로 사용하는 사람
 - git으로 작업 내역을 관리하려는 사용자
 
+**사용 방식:**
+
+이 도구는 두 가지 사용 방식으로 설계된다:
+
+- **Human (TUI + Obsidian):** 사람이 직접 TUI를 통해 프로젝트/태스크 진행 상황을 확인하고, 간단한 생성/변경을 수행한다. 세부 편집이나 문서 작업은 Obsidian에서 markdown을 직접 편집하는 것을 전제로 한다.
+- **AI (CLI + Skills):** LLM 에이전트가 CLI 명령어를 이용하여 CRUD 작업을 수행한다. AI 시나리오는 사용자 시나리오와 달리 skills 형태로 구현되며, 일괄 처리나 예외 케이스 대응에 적합하다.
+
+### 1.1 사용자 시나리오 (Human)
+
+```
+### 아침 루틴 (10분)
+1. `dtask` 실행 → Dashboard 확인
+2. 오늘 할 일(In Progress) 확인
+3. 새로운 task가 생겼으면 Explorer로 이동 → n → 프로젝트 선택 → 제목 입력
+4. 완료된 task에 Space 눌러서 상태 변경
+5. q로 종료
+
+### 주간 프로젝트 리뷰 (30분)
+1. Dashboard에서 전체 프로젝트 현황 파악 (milestone 진행률, risk 개수)
+2. Explorer에서 특정 프로젝트 선택 → 상세 확인
+3. 마일스톤 진행률 / 리스크 현황 점검
+4. 필요시 Obsidian에서 markdown 직접 편집하여 내용 보강
+```
+
+### 1.2 AI 시나리오 (CLI + Skills)
+
+LLM이 수행하는 CRUD 작업이며, 실제 시나리오는 `.agents/skills/` 에서 정의한다.
+
+```
+# CLI 명령어를 통한 AI 작업 예시
+dtask project create "신규 프로젝트"              # 프로젝트 생성
+dtask task create <projectId> "할 일" -d "상세"   # 태스크 생성
+dtask task status <taskId> done                   # 상태 변경
+dtask task list <projectId>                       # 태스크 목록 확인
+```
+
 ---
 
 ## 2. 기능 요구사항
 
 ### 2.1 프로젝트 관리
 
-| ID | 요구사항 | 설명 |
-|----|---------|------|
-| FR-01 | 프로젝트 생성 | 이름과 설명을 입력하여 새 프로젝트 생성 |
-| FR-02 | 프로젝트 목록 조회 | 모든 프로젝트를 개요 형태로 조회 |
-| FR-03 | 프로젝트 상세 조회 | 특정 프로젝트의 마일스톤, 리스크, 태스크 목록 확인 |
-| FR-04 | 프로젝트 삭제 | 프로젝트와 소속 태스크 전체 삭제 |
-| FR-05 | 마일스톤 관리 | 프로젝트 내 마일스톤 추가/완료/날짜변경 |
-| FR-06 | 마일스톤 변경 이력 | 마일스톤 일정 변경 내역 자동 기록 |
-| FR-07 | 리스크 관리 | 프로젝트 내 리스크(High/Medium/Low) 추가/삭제 |
+| ID | 요구사항 | Priority | Interface | 설명 |
+|----|---------|:--------:|:---------:|------|
+| FR-01 | 프로젝트 생성 | P0 | CLI | 이름과 설명을 입력하여 새 프로젝트 생성 |
+| FR-02 | 프로젝트 목록 조회 | P0 | TUI+CLI | 모든 프로젝트를 개요 형태로 조회 |
+| FR-03 | 프로젝트 상세 조회 | P0 | TUI+CLI | 특정 프로젝트의 마일스톤, 리스크, 태스크 목록 확인 |
+| FR-04 | 프로젝트 삭제 | P0 | TUI+CLI | 프로젝트와 소속 태스크 전체 삭제 |
+| FR-05 | 마일스톤 관리 | P1 | TUI+CLI | 프로젝트 내 마일스톤 추가/완료/날짜변경 |
+| FR-06 | 마일스톤 변경 이력 | P2 | None (Code only) | 마일스톤 일정 변경 내역 자동 기록 |
+| FR-07 | 리스크 관리 | P2 | None (Code only) | 프로젝트 내 리스크(Severity + Status) 추가/삭제 |
 
 ### 2.2 태스크 관리
 
-| ID | 요구사항 | 설명 |
-|----|---------|------|
-| FR-08 | 태스크 생성 | 프로젝트에 속한 태스크 생성 |
-| FR-09 | 태스크 목록 조회 | 프로젝트별/전체 태스크 목록 조회 |
-| FR-10 | 태스크 상세 조회 | 태스크 내용, 상태, 서브태스크 확인 |
-| FR-11 | 태스크 상태 변경 | todo → in-progress → done 순환 변경 |
-| FR-12 | 태스크 삭제 | 개별 태스크 삭제 |
-| FR-13 | 인라인 서브태스크 | 태스크 본문 내 체크리스트 서브태스크 |
-| FR-14 | 파일 서브태스크 | 태스크 간 부모-자식 관계 설정 ([[wikilink]]) |
-| FR-15 | 태스크 연결 참조 | 태스크 간 [[wikilink]] 참조 |
+| ID | 요구사항 | Priority | Interface | 설명 |
+|----|---------|:--------:|:---------:|------|
+| FR-08 | 태스크 생성 | P0 | TUI+CLI | 프로젝트에 속한 태스크 생성 |
+| FR-09 | 태스크 목록 조회 | P0 | TUI+CLI | 프로젝트별/전체 태스크 목록 조회 |
+| FR-10 | 태스크 상세 조회 | P0 | TUI+CLI | 태스크 내용, 상태, 서브태스크 확인 |
+| FR-11 | 태스크 상태 변경 | P0 | TUI+CLI | todo → in-progress → done 순환 변경 |
+| FR-12 | 태스크 삭제 | P0 | TUI+CLI | 개별 태스크 삭제 |
+| FR-13 | 인라인 서브태스크 | P1 | TUI+CLI | 태스크 본문 내 체크리스트 서브태스크 |
+| FR-14 | 파일 서브태스크 | P1 | None (Code only) | 태스크 간 부모-자식 관계 설정 ([[wikilink]]) |
+| FR-15 | 태스크 연결 참조 | P1 | TUI | 태스크 간 [[wikilink]] 참조 표시 |
 
 ### 2.3 검색
 
-| ID | 요구사항 | 설명 |
-|----|---------|------|
-| FR-16 | 전역 검색 | 모든 태스크/프로젝트의 제목, 설명, 태그 검색 |
-| FR-17 | 실시간 필터링 | 입력할 때마다 결과가 갱신되는 검색 |
-| FR-18 | 검색 취소 | 검색 모드를 벗어나면 원래 화면 복원 |
+| ID | 요구사항 | Priority | Interface | 설명 |
+|----|---------|:--------:|:---------:|------|
+| FR-16 | 전역 검색 | P1 | TUI | 모든 태스크/프로젝트의 제목, 설명, 태그 검색 |
+| FR-17 | 실시간 필터링 | P1 | TUI | 입력할 때마다 결과가 갱신되는 검색 |
+| FR-18 | 검색 취소 | P1 | TUI | 검색 모드를 벗어나면 원래 화면 복원 |
 
 ### 2.4 사용자 인터페이스
 
-| ID | 요구사항 | 설명 |
-|----|---------|------|
-| FR-19 | Dashboard 뷰 | 프로젝트 카드, 진행중/예정/완료 태스크 섹션 표시 |
-| FR-20 | Explorer 뷰 | 좌측 트리 + 우측 상세 패널 구성 |
-| FR-21 | 뷰 전환 | Tab 키로 Dashboard ↔ Explorer 전환 |
-| FR-22 | 키보드 조작 | 방향키/단축키로 모든 기능 조작 가능 |
-| FR-23 | 인라인 편집 | TUI 내에서 태스크 제목/설명 직접 수정 |
-| FR-24 | 외부 편집기 연동 | Ctrl+E로 $EDITOR를 이용한 파일 편집 |
-| FR-25 | 도움말 | ? 키로 키맵 도움말 표시 |
-| FR-26 | 수동 리프레시 | r 키로 파일 변경사항 다시 읽기 |
+| ID | 요구사항 | Priority | Interface | 설명 |
+|----|---------|:--------:|:---------:|------|
+| FR-19 | Dashboard 뷰 | P0 | TUI | 프로젝트 카드, 진행중/예정/완료 태스크 섹션 표시 |
+| FR-20 | Explorer 뷰 | P0 | TUI | 좌측 트리 + 우측 상세 패널 구성 |
+| FR-21 | 뷰 전환 | P0 | TUI | Tab 키로 Dashboard ↔ Explorer 전환 |
+| FR-22 | 키보드 조작 | P0 | TUI | 방향키/단축키로 모든 기능 조작 가능 |
+| FR-23 | 인라인 편집 | P2 | TUI | TUI 내에서 태스크 제목/설명 직접 수정 |
+| FR-24 | 외부 편집기 연동 | P2 | TUI | Ctrl+E로 $EDITOR를 이용한 파일 편집 |
+| FR-25 | 도움말 | P0 | TUI | ? 키로 키맵 도움말 표시 |
+| FR-26 | 수동 리프레시 | P0 | TUI | r 키로 파일 변경사항 다시 읽기 |
 
 ### 2.5 CLI 인터페이스
 
-| ID | 요구사항 | 설명 |
-|----|---------|------|
-| FR-27 | CLI 프로젝트 명령어 | project list/create/show/delete |
-| FR-28 | CLI 태스크 명령어 | task list/create/show/status/delete |
-| FR-29 | TUI 진입 | 인자 없이 실행 시 TUI 모드 |
+| ID | 요구사항 | Priority | Interface | 설명 |
+|----|---------|:--------:|:---------:|------|
+| FR-27 | CLI 프로젝트 명령어 | P0 | CLI | project list/create/show/delete |
+| FR-28 | CLI 태스크 명령어 | P0 | CLI | task list/create/show/status/delete |
+| FR-29 | CLI 마일스톤 명령어 | P1 | CLI | milestone list/add/update |
+| FR-30 | CLI 서브태스크 명령어 | P1 | CLI | subtask add/toggle |
+| FR-31 | TUI 진입 | P0 | CLI | 인자 없이 실행 시 TUI 모드 |
 
 ---
 
@@ -93,7 +131,7 @@ TUI (Terminal UI)와 CLI 두 가지 방식으로 조작할 수 있다.
 - **Task**: 개별 작업 항목. 인라인 서브태스크와 파일 서브태스크(부모-자식 관계)를 가질 수 있음. 소속 Project를 frontmatter에 참조로 가짐.
 - **Milestone**: 프로젝트의 날짜 기반 이정표. 완료/진행중/예정 상태를 가짐.
 - **MilestoneChange**: 마일스톤 일정 변경 이력.
-- **Risk**: 프로젝트에 영향을 줄 수 있는 위험 요소. High/Medium/Low 심각도로 분류.
+- **Risk**: 프로젝트에 영향을 줄 수 있는 위험 요소. 심각도(High/Medium/Low)와 상태(Open/Progress/Closed)로 관리.
 
 ### 4.2 파일 포맷
 
@@ -123,8 +161,9 @@ tags: [project]
 - 2026-07-08: 알파 출시가 2026-07-25에서 2026-07-30로 변경됨
 
 ## Risk
-- High: 결제 모듈 서드파티 API 의존성
-- Medium: 디자이너 리소스 부족
+- [ ] High: 결제 모듈 서드파티 API 의존성
+- [p] Medium: 디자이너 리소스 부족
+- [x] Low: CI 속도 (해결됨)
 
 ## Tasks
 - [[task-abc123]]
@@ -158,7 +197,7 @@ parent: task-parent01
 - 인라인 서브태스크: `- [ ] text` (checklist)
 - 태스크-프로젝트 관계: project.md `## Tasks` 아래 `[[task-id]]` 형태가 진실공급원, task frontmatter의 `project:`는 조회 최적화용 참조
 - 태스크 간 파일 서브태스크: 부모 task.md `## Subtasks`에 `- [[subtask-id]]`가 진실공급원, 자식 frontmatter의 `parent:`는 조회 최적화용 참조
-- 리스크: `- <Severity>: <description>` 형태 (Severity: High, Medium, Low)
+- 리스크: `- [status] <Severity>: <description>` 형태 (Severity: High|Medium|Low, status: ` `=open / `p`=progress / `x`=closed)
 
 ### 4.3 필드 명세
 
@@ -185,7 +224,7 @@ parent: task-parent01
 | `## Description` | 프로젝트 설명 |
 | `## Milestones` | `- [ ] yyyy-mm-dd: title` 형태의 마일스톤 목록 |
 | `## Milestone Changes` | `- yyyy-mm-dd: description` 형태의 변경 이력 |
-| `## Risk` | `- High/Medium/Low: description` 형태의 리스크 목록 |
+| `## Risk` | `- [status] High/Medium/Low: description` 형태의 리스크 목록 (status: ` ` open / `p` progress / `x` closed) |
 | `## Tasks` | `- [[task-id]]` 형태의 소속 태스크 링크 |
 
 **task.md 추가 필드:**
@@ -195,6 +234,39 @@ parent: task-parent01
 | status | 'todo' \| 'in-progress' \| 'done' | 예 | 작업 상태 |
 | project | string | 아니오 | 소속 project ID (조회 최적화용) |
 | parent | string | 아니오 | 부모 task ID (파일 서브태스크인 경우) |
+
+### 4.4 데이터 제약 조건
+
+| 조건 | 규칙 |
+|------|------|
+| Task-Project 관계 | task는 0 또는 1개의 project에 속함 (orphan 허용) |
+| Project-Task 관계 | project는 0..N개의 task를 가짐 |
+| 삭제 전파 | project 삭제시 소속 task도 함께 삭제 |
+| 부모-자식 관계 | 부모 task 삭제시 자식의 `parent` 필드만 제거 (자식 task는 유지) |
+| 파일명 | `{type}-{id8}.md` (proj- / task- 접두사) |
+| ID 중복 | 생성시 랜덤 문자열 (Math.random().toString(36).substring(2, 8)), 충돌시 재시도 |
+
+### 4.5 상태 천이 규칙
+
+**Task status:** 순환 허용
+```
+todo ──→ in-progress ──→ done
+  ↑                        │
+  └───────── ← ────────────┘
+```
+
+**Milestone status:** 단계별 진행. 변경시 MilestoneChange에 사유 자동 기록 (CLI edit 시 사유 필수).
+```
+future ──→ active ──→ done
+   ↑                     │
+   └────── ← ────────────┘  (되돌리기 허용)
+```
+
+**Risk status:** 단방향. severity와 별개로 관리.
+```
+open ──→ progress ──→ closed
+```
+변경 이력은 별도 기록하지 않음.
 
 ---
 
@@ -273,37 +345,88 @@ parent: task-parent01
 - `●` in-progress
 - `✓` done
 
+**Risk status:**
+- `□` = open
+- `▶` = progress
+- `✔` = closed
+
 **Project folder:**
 - `▼` = 펼쳐짐
 - `▶` = 접힘
 
 ### 5.4 Dashboard 뷰 구성
 
-- 프로젝트 카드 목록 (milestone 진행상황 포함)
-- In Progress 섹션 (현재 진행중인 태스크)
-- Upcoming 섹션 (예정 태스크)
-- Done This Week / Done Last Week 섹션
+Dashboard는 **프로젝트 개요 + 태스크 현황**을 한눈에 보여준다.
+
+- **ProjectCard** (프로젝트 카드 목록)
+  - 표시: 프로젝트명, milestone 진행률 (n/m 완료), risk 개수
+  - Enter: 해당 프로젝트의 Explorer 뷰로 이동
+- **InProgressSection**: status === 'in-progress'인 태스크
+  - 각 행: 심볼 + 제목 + 태그
+  - Space: 상태 순환
+- **UpcomingSection**: status === 'todo'인 태스크
+- **DoneSection**: status === 'done'인 태스크 (기간별 분류: This Week / Last Week)
 
 ### 5.5 Explorer 뷰 구성
 
-- 좌측: 프로젝트 트리 (접기/펼치기 가능)
-- 우측: 선택된 태스크 상세 패널
-- 상세 패널: 제목, 상태, 설명, 서브태스크, 연결 참조 표시
+Explorer는 **좌측 트리 + 우측 상세 패널**로 구성된다.
+
+- **ProjectTree** (좌측)
+  - 프로젝트 접기/펼치기 (←/→ 또는 h/l)
+  - 태스크 목록 표시
+  - n: 새 태스크 (인라인 입력 프롬프트)
+  - d: 선택한 태스크/프로젝트 삭제 (확인 프롬프트)
+- **DetailPanel** (우측)
+  - 태스크 선택시: 제목, 상태, 설명, 서브태스크 (체크박스), wikilink 참조
+  - 프로젝트 선택시: 설명, 마일스톤 목록 (`○/●/✓`), 리스크 목록 (`□/▶/✔`), 태스크 목록
+  - e: 인라인 편집 모드 (제목 또는 설명)
 
 ### 5.6 CLI 명령어 형식
 
 ```
-task-manager                          # TUI 모드 실행
-task-manager project list             # 프로젝트 목록
-task-manager project create <name>    # 프로젝트 생성
-task-manager project show <id>        # 프로젝트 상세
-task-manager project delete <id>      # 프로젝트 삭제
-task-manager task list [projectId]    # 태스크 목록
-task-manager task create <projectId> <title>
-task-manager task show <id>           # 태스크 상세
-task-manager task status <id> <status> # 상태 변경
-task-manager task delete <id>         # 태스크 삭제
+$ dtask                                # TUI 모드 실행
+$ dtask --help                         # 전체 도움말
+
+$ dtask project list                   # 프로젝트 목록
+$ dtask project create <name>          # 프로젝트 생성
+$ dtask project show <id>              # 프로젝트 상세
+$ dtask project delete <id>            # 프로젝트 삭제
+
+$ dtask task list [projectId]          # 태스크 목록 (projectId 생략시 전역)
+$ dtask task create <projectId> <title>
+$ dtask task show <id>                 # 태스크 상세
+$ dtask task status <id> <status>      # 상태 변경
+$ dtask task delete <id>               # 태스크 삭제
+
+$ dtask milestone list <projectId>
+$ dtask milestone add <projectId> <date> <title>
+$ dtask milestone update <projectId> <index> <status>
+
+$ dtask subtask add <taskId> <text>
+$ dtask subtask toggle <taskId> <index>
 ```
+
+### 5.7 인터페이스별 기능 매트릭스
+
+| 기능 | TUI Dashboard | TUI Explorer | CLI |
+|------|:---:|:---:|:---:|
+| 프로젝트 목록 조회 | ✅ 카드 형태 | ✅ 트리 형태 | ✅ |
+| 프로젝트 생성 | ❌ | ❌ | ✅ |
+| 프로젝트 삭제 | ❌ | ✅ 키맵 d | ✅ |
+| 프로젝트 상세 조회 | ❌ (Dashboard는 개요만) | ✅ 상세 패널 | ✅ |
+| 태스크 목록 조회 | ✅ 섹션별 분류 | ✅ 트리 내 표시 | ✅ |
+| 태스크 생성 | ❌ | ✅ 인라인 프롬프트 | ✅ |
+| 태스크 상태 변경 | ✅ Space | ✅ Space | ✅ |
+| 태스크 삭제 | ❌ | ✅ 키맵 d | ✅ |
+| 태스크 상세 조회 | ❌ | ✅ 상세 패널 | ✅ |
+| 마일스톤 조회 | ✅ 카드 내 진행률 | ✅ 프로젝트 선택시 | ✅ |
+| 마일스톤 상태 변경 | ❌ | ❌ | ✅ |
+| 리스크 조회 | ❌ | ✅ 프로젝트 선택시 | ❌ |
+| 리스크 추가/삭제 | ❌ | ❌ | ❌ (Code only) |
+| 인라인 편집 | ❌ | ✅ e 키 | ❌ |
+| 외부 편집기 | ❌ | ✅ Ctrl+E | ❌ |
+| 검색 | ✅ | ✅ | ❌ |
+| 도움말 | ✅ ? 키 | ✅ ? 키 | ✅ --help |
 
 ---
 
@@ -331,6 +454,9 @@ task-manager task delete <id>         # 태스크 삭제
 |------|------|
 | projects/ 디렉토리 없음 | 최초 실행시 자동 생성 |
 | md 파일 형식 오류 | 에러 메시지를 StatusBar에 표시, 해당 파일 스킵 |
-| 존재하지 않는 task 참조 | broken link 표시 (흐리게) |
-| 긴 경로/파일명 | Windows MAX_PATH 대비 |
+| 존재하지 않는 task 참조 (broken wikilink) | 흐리게 표시 |
+| 긴 경로/파일명 | Windows MAX_PATH 대비 (260자 제한) |
 | 빈 프로젝트 | "No tasks" 메시지 표시 |
+| 파일 읽기 실패 / 권한 오류 | 에러 메시지 출력, 해당 파일 스킵, 계속 실행 |
+| 동시 편집 충돌 | 다른 도구가 파일을 수정한 경우, r 키로 수동 리프레시 필요 (감시 없음) |
+| 디스크 쓰기 실패 | 콘솔 에러 출력, 메모리 데이터는 유지 (재시도 기회 제공) |
