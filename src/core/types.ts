@@ -21,6 +21,13 @@ export interface MilestoneChange {
   description: string;
 }
 
+export type RiskSeverity = 'high' | 'medium' | 'low';
+
+export interface Risk {
+  severity: RiskSeverity;
+  description: string;
+}
+
 export interface Project {
   id: string;
   created: string;
@@ -30,6 +37,7 @@ export interface Project {
   description: string;
   milestones: Milestone[];
   milestoneChanges: MilestoneChange[];
+  risks: Risk[];
   taskIds: string[];
 }
 

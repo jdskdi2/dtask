@@ -1,4 +1,4 @@
-import type { Project, Task, TaskStatus, StoreData, MilestoneStatus, Milestone } from './types.ts';
+import type { Project, Task, TaskStatus, StoreData, MilestoneStatus, Milestone, Risk, RiskSeverity } from './types.ts';
 import { generateId } from '../storage/parser.ts';
 import { loadAllFromDisk, writeProjectToDisk, writeTaskToDisk, deleteFileFromDisk } from '../storage/crud.ts';
 
@@ -50,6 +50,7 @@ function createStore(initial: StoreData) {
         description,
         milestones: [],
         milestoneChanges: [],
+        risks: [],
         taskIds: [],
       };
       data.projects[id] = project;
@@ -89,6 +90,22 @@ function createStore(initial: StoreData) {
         });
       }
       old.status = status;
+      persistProject(projectId);
+    },
+
+    addRisk(projectId: string, severity: RiskSeverity, description: string): Risk | undefined {
+      const p = data.projects[projectId];
+      if (!p) return undefined;
+      const risk: Risk = { severity, description };
+      p.risks.push(risk);
+      persistProject(projectId);
+      return risk;
+    },
+
+    removeRisk(projectId: string, index: number): void {
+      const p = data.projects[projectId];
+      if (!p || index < 0 || index >= p.risks.length) return;
+      p.risks.splice(index, 1);
       persistProject(projectId);
     },
 
