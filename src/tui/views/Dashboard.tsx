@@ -137,7 +137,7 @@ export default function Dashboard({ onError: _onError, store, searchQuery, onSel
         <ProjectSummaryBar projects={projects} />
       </Box>
 
-      <Box flexDirection="row" flexGrow={projects.length > 0 ? 3 : 0}>
+      <Box flexDirection="row">
         <Box flexDirection="column" width={22} borderStyle="round" borderColor="#D8D0C8" paddingX={1} paddingY={1}>
           {projects.length === 0 && <Text color="#8A8A9A">No projects</Text>}
           {projects.map((p, i) => (

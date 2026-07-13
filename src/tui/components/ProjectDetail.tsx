@@ -33,7 +33,7 @@ export default function ProjectDetail({ project, scrollOffset, visibleLines }: P
   const remaining = total - offset - contentSlots;
 
   return (
-    <Box flexDirection="column" paddingX={1}>
+    <Box flexDirection="column" flexGrow={1} paddingX={1}>
       {showUp && <Text color="#8A8A9A">  ↑ {offset}</Text>}
       {visible}
       {showDown && <Text color="#8A8A9A">  ↓ {remaining}</Text>}
