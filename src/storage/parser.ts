@@ -1,4 +1,4 @@
-import type { Project, Task, TaskStatus, MilestoneStatus, InlineSubtask, Milestone, MilestoneChange, Risk, RiskSeverity } from '../core/types.ts';
+import type { Project, Task, TaskStatus, MilestoneStatus, InlineSubtask, Milestone, MilestoneChange, Risk, RiskSeverity, RiskStatus } from '../core/types.ts';
 
 const FM_RE = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
 const ID_RE = /^id:\s*(.+)$/m;
@@ -13,7 +13,7 @@ const DESC_RE = /^## Description\n([\s\S]*?)(?=\n## |$)/m;
 const MILESTONE_RE_G = /^-\s*\[([ x>])\]\s*(\d{4}-\d{2}-\d{2}):\s*(.+)$/gm;
 const MS_CHANGE_RE_G = /^-\s*(\d{4}-\d{2}-\d{2}):\s*(.+)$/gm;
 const TASK_LINK_RE_G = /^- \[\[(.+?)\]\]$/gm;
-const RISK_RE_G = /^-\s*(High|Medium|Low):\s*(.+)$/gim;
+const RISK_RE_G = /^-\s*\[([ xp])\]\s*(High|Medium|Low):\s*(.+)$/gim;
 const SUBTASK_CHECK_RE_G = /^- \[([ xX])\] (.+)$/gm;
 const SUBTASK_FILE_RE_G = /^- \[\[(.+?)\]\]$/gm;
 
@@ -84,9 +84,12 @@ export function parseProject(content: string, fileId: string): ParseResult {
 
   const risks: Risk[] = [];
   while ((mm = RISK_RE_G.exec(body)) !== null) {
+    const statusSym = mm[1] || ' ';
+    const status: RiskStatus = statusSym === 'x' ? 'closed' : statusSym === 'p' ? 'progress' : 'open';
     risks.push({
-      severity: (mm[1] || '').toLowerCase() as RiskSeverity,
-      description: mm[2] || '',
+      severity: (mm[2] || '').toLowerCase() as RiskSeverity,
+      description: mm[3] || '',
+      status,
     });
   }
 
@@ -208,7 +211,8 @@ export function serializeProject(p: Project): string {
     lines.push('## Risk');
     for (const r of p.risks) {
       const severity = r.severity.charAt(0).toUpperCase() + r.severity.slice(1);
-      lines.push(`- ${severity}: ${r.description}`);
+      const sym = r.status === 'closed' ? 'x' : r.status === 'progress' ? 'p' : ' ';
+      lines.push(`- [${sym}] ${severity}: ${r.description}`);
     }
     lines.push('');
   }

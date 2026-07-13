@@ -93,6 +93,7 @@ export default function App() {
             onError={handleError}
             store={store}
             searchQuery={searchActive ? searchQuery : ''}
+            onSelectProject={() => setView('explorer')}
           />
         </Box>
       ) : (

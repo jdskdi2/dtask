@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import type { Task, TaskStatus } from '../../core/types.ts';
 import type { Store } from '../../core/store.ts';
-import ProjectCard from '../components/ProjectCard.tsx';
+import ProjectSummaryBar from '../components/ProjectSummaryBar.tsx';
+import ProjectDetail from '../components/ProjectDetail.tsx';
 
 interface DashboardProps {
   onError: (msg: string) => void;
   store: Store;
   searchQuery: string;
+  onSelectProject?: (projectId: string) => void;
 }
 
-type Section = 'cards' | 'in-progress' | 'upcoming' | 'done-this-week' | 'done-last-week';
+type Section = 'project-list' | 'in-progress' | 'upcoming' | 'done-this-week' | 'done-last-week';
 
-export default function Dashboard({ onError: _onError, store, searchQuery }: DashboardProps) {
+export default function Dashboard({ onError: _onError, store, searchQuery, onSelectProject }: DashboardProps) {
   const [focusIdx, setFocusIdx] = useState(0);
 
   const projects = store.getProjects().filter(p => {
@@ -35,7 +37,7 @@ export default function Dashboard({ onError: _onError, store, searchQuery }: Das
   const cycle: TaskStatus[] = ['todo', 'in-progress', 'done'];
 
   const sections: { key: Section; len: number }[] = [
-    { key: 'cards', len: projects.length },
+    { key: 'project-list', len: projects.length },
     { key: 'in-progress', len: inProgress.length },
     { key: 'upcoming', len: upcoming.length },
     { key: 'done-this-week', len: doneItems.length },
@@ -62,12 +64,23 @@ export default function Dashboard({ onError: _onError, store, searchQuery }: Das
     return 0;
   }
 
+  const selectedProject = projects.length > 0 ? projects[Math.min(focusIdx, projects.length - 1)] : null;
+  const currentSection = getSection(focusIdx);
+
   useInput((_input: string, key) => {
     if (key.downArrow || _input === 'j') {
       setFocusIdx(i => Math.min(i + 1, totalItems - 1));
     } else if (key.upArrow || _input === 'k') {
       setFocusIdx(i => Math.max(i - 1, 0));
-    } else if (key.return || _input === ' ') {
+    } else if (key.return) {
+      if (currentSection === 'project-list') {
+        const off = sectionOffset(focusIdx);
+        const p = projects[off];
+        if (p && onSelectProject) {
+          onSelectProject(p.id);
+        }
+      }
+    } else if (_input === ' ') {
       const s = getSection(focusIdx);
       const off = sectionOffset(focusIdx);
       let task: Task | undefined;
@@ -82,16 +95,34 @@ export default function Dashboard({ onError: _onError, store, searchQuery }: Das
     }
   });
 
+  const projectIdx = currentSection === 'project-list' ? sectionOffset(focusIdx) : -1;
+
   return (
     <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
-      <Box flexDirection="row" flexWrap="wrap" gap={1}>
-        {projects.length === 0 && <Text color="#8A8A9A">No projects</Text>}
-        {projects.map((p, i) => (
-          <ProjectCard key={p.id} project={p} selected={focusIdx === i} />
-        ))}
+      <Box paddingBottom={1}>
+        <ProjectSummaryBar projects={projects} />
       </Box>
 
-      <Box flexDirection="row" flexGrow={1} marginTop={1} gap={1}>
+      <Box flexDirection="row" flexGrow={projects.length > 0 ? 3 : 0}>
+        <Box flexDirection="column" width={22} borderStyle="round" borderColor="#D8D0C8" paddingX={1} paddingY={1}>
+          {projects.length === 0 && <Text color="#8A8A9A">No projects</Text>}
+          {projects.map((p, i) => (
+            <Text
+              key={p.id}
+              backgroundColor={currentSection === 'project-list' && projectIdx === i ? '#C8DFE8' : undefined}
+              color="#3A3A4A"
+            >
+              {' '}{p.title}
+            </Text>
+          ))}
+        </Box>
+
+        <Box flexDirection="column" flexGrow={1} borderStyle="round" borderColor="#D8D0C8" marginLeft={1} paddingY={1}>
+          <ProjectDetail project={selectedProject} />
+        </Box>
+      </Box>
+
+      <Box flexDirection="row" flexGrow={7} marginTop={1} gap={1}>
         <Box flexDirection="column" flexGrow={1} borderStyle="round" borderColor="#D8D0C8" paddingX={1} paddingY={1}>
           <Text bold color="#8A8A9A"> In Progress ({inProgress.length})</Text>
           {inProgress.length === 0 && <Text color="#8A8A9A">  No tasks</Text>}

@@ -22,10 +22,12 @@ export interface MilestoneChange {
 }
 
 export type RiskSeverity = 'high' | 'medium' | 'low';
+export type RiskStatus = 'open' | 'progress' | 'closed';
 
 export interface Risk {
   severity: RiskSeverity;
   description: string;
+  status: RiskStatus;
 }
 
 export interface Project {
