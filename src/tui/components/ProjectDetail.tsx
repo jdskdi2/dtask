@@ -12,7 +12,7 @@ interface ProjectDetailProps {
 export default function ProjectDetail({ project, scrollOffset, visibleLines }: ProjectDetailProps) {
   if (!project) {
     return (
-      <Box flexDirection="column" paddingX={1}>
+    <Box flexDirection="column" flexGrow={1} paddingX={1}>
         <Text color="#8A8A9A">Select a project</Text>
       </Box>
     );

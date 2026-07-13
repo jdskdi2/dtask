@@ -70,7 +70,7 @@ export default function Dashboard({ onError: _onError, store, searchQuery, onSel
   const selectedProject = projects.length > 0 ? projects[Math.min(focusIdx, projects.length - 1)] : null;
   const currentSection = getSection(focusIdx);
 
-  const detailVisibleLines = Math.max(3, Math.floor((stdout.rows - 12) * 0.4));
+  const detailVisibleLines = Math.max(2, Math.floor((stdout.rows - 7) * 0.3) - 4);
   const detailTotalLines = selectedProject
     ? (() => {
         const msLen = selectedProject.milestones.length;
@@ -137,7 +137,7 @@ export default function Dashboard({ onError: _onError, store, searchQuery, onSel
         <ProjectSummaryBar projects={projects} />
       </Box>
 
-      <Box flexDirection="row" flexGrow={projects.length > 0 ? 4 : 0}>
+      <Box flexDirection="row" flexGrow={projects.length > 0 ? 3 : 0}>
         <Box flexDirection="column" width={22} borderStyle="round" borderColor="#D8D0C8" paddingX={1} paddingY={1}>
           {projects.length === 0 && <Text color="#8A8A9A">No projects</Text>}
           {projects.map((p, i) => (
