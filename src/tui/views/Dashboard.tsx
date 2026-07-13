@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Box, Text, useInput } from 'ink';
+import { useState, useEffect } from 'react';
+import { Box, Text, useInput, useStdout } from 'ink';
 import type { Task, TaskStatus } from '../../core/types.ts';
 import type { Store } from '../../core/store.ts';
 import ProjectSummaryBar from '../components/ProjectSummaryBar.tsx';
@@ -16,6 +16,9 @@ type Section = 'project-list' | 'in-progress' | 'upcoming' | 'done-this-week' | 
 
 export default function Dashboard({ onError: _onError, store, searchQuery, onSelectProject }: DashboardProps) {
   const [focusIdx, setFocusIdx] = useState(0);
+  const [detailFocused, setDetailFocused] = useState(false);
+  const [detailScroll, setDetailScroll] = useState(0);
+  const { stdout } = useStdout();
 
   const projects = store.getProjects().filter(p => {
     if (!searchQuery) return true;
@@ -67,7 +70,34 @@ export default function Dashboard({ onError: _onError, store, searchQuery, onSel
   const selectedProject = projects.length > 0 ? projects[Math.min(focusIdx, projects.length - 1)] : null;
   const currentSection = getSection(focusIdx);
 
+  const detailVisibleLines = Math.max(3, Math.floor((stdout.rows - 12) * 0.4));
+  const detailTotalLines = selectedProject
+    ? (() => {
+        const msLen = selectedProject.milestones.length;
+        const rLen = selectedProject.risks.length;
+        const msLines = msLen > 0 ? 1 + msLen : 1;
+        const rLines = 2 + (rLen > 0 ? rLen : 1);
+        return msLines + rLines;
+      })()
+    : 1;
+  const maxDetailScroll = Math.max(0, detailTotalLines - detailVisibleLines);
+
+  useEffect(() => {
+    setDetailScroll(0);
+  }, [selectedProject?.id]);
+
   useInput((_input: string, key) => {
+    if (detailFocused) {
+      if (_input === 'h' || key.leftArrow) {
+        setDetailFocused(false);
+      } else if (key.downArrow || _input === 'j') {
+        setDetailScroll(s => Math.min(s + 1, maxDetailScroll));
+      } else if (key.upArrow || _input === 'k') {
+        setDetailScroll(s => Math.max(s - 1, 0));
+      }
+      return;
+    }
+
     if (key.downArrow || _input === 'j') {
       setFocusIdx(i => Math.min(i + 1, totalItems - 1));
     } else if (key.upArrow || _input === 'k') {
@@ -79,6 +109,10 @@ export default function Dashboard({ onError: _onError, store, searchQuery, onSel
         if (p && onSelectProject) {
           onSelectProject(p.id);
         }
+      }
+    } else if (_input === 'l' || key.rightArrow) {
+      if (currentSection === 'project-list' && projects.length > 0) {
+        setDetailFocused(true);
       }
     } else if (_input === ' ') {
       const s = getSection(focusIdx);
@@ -103,7 +137,7 @@ export default function Dashboard({ onError: _onError, store, searchQuery, onSel
         <ProjectSummaryBar projects={projects} />
       </Box>
 
-      <Box flexDirection="row" flexGrow={projects.length > 0 ? 3 : 0}>
+      <Box flexDirection="row" flexGrow={projects.length > 0 ? 4 : 0}>
         <Box flexDirection="column" width={22} borderStyle="round" borderColor="#D8D0C8" paddingX={1} paddingY={1}>
           {projects.length === 0 && <Text color="#8A8A9A">No projects</Text>}
           {projects.map((p, i) => (
@@ -118,7 +152,7 @@ export default function Dashboard({ onError: _onError, store, searchQuery, onSel
         </Box>
 
         <Box flexDirection="column" flexGrow={1} borderStyle="round" borderColor="#D8D0C8" marginLeft={1} paddingY={1}>
-          <ProjectDetail project={selectedProject} />
+          <ProjectDetail project={selectedProject ?? null} scrollOffset={detailScroll} visibleLines={detailVisibleLines} />
         </Box>
       </Box>
 
