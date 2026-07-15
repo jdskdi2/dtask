@@ -1,15 +1,17 @@
 import { Box, Text } from 'ink';
 import type { ReactNode } from 'react';
-import type { Project } from '../../core/types.ts';
-import { formatMilestoneLine, formatRiskLine } from '../utils/dashboardFormat.ts';
+import type { Project, Task } from '../../core/types.ts';
+import { formatMilestoneLine, formatRiskLine, taskStatusSym } from '../utils/dashboardFormat.ts';
 
 interface ProjectDetailProps {
   project: Project | null;
   scrollOffset: number;
   visibleLines: number;
+  showDescription?: boolean;
+  tasks?: Task[];
 }
 
-export function ProjectDetail({ project, scrollOffset, visibleLines }: ProjectDetailProps) {
+export function ProjectDetail({ project, scrollOffset, visibleLines, showDescription = false, tasks }: ProjectDetailProps) {
   if (!project) {
     return (
     <Box flexDirection="column" flexGrow={1} paddingX={1}>
@@ -18,7 +20,7 @@ export function ProjectDetail({ project, scrollOffset, visibleLines }: ProjectDe
     );
   }
 
-  const lines = buildContentLines(project);
+  const lines = buildContentLines(project, { showDescription, tasks });
   const total = lines.length;
   const maxScroll = Math.max(0, total - visibleLines);
   const offset = Math.min(scrollOffset, maxScroll);
@@ -42,9 +44,43 @@ export function ProjectDetail({ project, scrollOffset, visibleLines }: ProjectDe
   );
 }
 
-function buildContentLines(project: Project): ReactNode[] {
+interface ContentOptions {
+  showDescription: boolean;
+  tasks?: Task[];
+}
+
+export function countProjectDetailLines(project: Project, opts: ContentOptions): number {
+  let count = 0;
+
+  if (opts.showDescription && project.description) {
+    count += 3;
+  }
+
+  count += project.milestones.length === 0 ? 1 : 1 + project.milestones.length;
+
+  count += 1;
+
+  count += project.risks.length === 0 ? 1 : 1 + project.risks.length;
+
+  if (opts.tasks) {
+    count += 1;
+    count += opts.tasks.length === 0 ? 1 : 1 + opts.tasks.length;
+  }
+
+  return count;
+}
+
+function buildContentLines(project: Project, opts: ContentOptions): ReactNode[] {
   const lines: ReactNode[] = [];
   let key = 0;
+
+  if (opts.showDescription && project.description) {
+    lines.push(
+      <Text key={key++} bold color="#8A8A9A" wrap="truncate">Description:</Text>,
+    );
+    lines.push(<Text key={key++} color="#3A3A4A" wrap="truncate">{project.description}</Text>);
+    lines.push(<Text key={key++}> </Text>);
+  }
 
   if (project.milestones.length === 0) {
     lines.push(<Text key={key++} color="#8A8A9A">  No milestones</Text>);
@@ -71,6 +107,26 @@ function buildContentLines(project: Project): ReactNode[] {
     );
     for (const r of project.risks) {
       lines.push(<Text key={key++} color="#3A3A4A">{formatRiskLine(r)}</Text>);
+    }
+  }
+
+  if (opts.tasks) {
+    lines.push(<Text key={key++}> </Text>);
+    if (opts.tasks.length === 0) {
+      lines.push(<Text key={key++} color="#8A8A9A">  No tasks</Text>);
+    } else {
+      lines.push(
+        <Text key={key++} bold color="#8A8A9A" wrap="truncate">
+          {'Tasks (' + opts.tasks.length + '):'}
+        </Text>,
+      );
+      for (const t of opts.tasks) {
+        lines.push(
+          <Text key={key++} color="#3A3A4A">
+            {'  '}{taskStatusSym(t.status)} {t.title}
+          </Text>,
+        );
+      }
     }
   }
 

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text, useInput, useStdout } from 'ink';
 import type { Store } from '../../core/store.ts';
 import type { Task } from '../../core/types.ts';
 import { TaskTreeItem } from '../components/TaskTreeItem.tsx';
 import { DetailPanel } from '../components/DetailPanel.tsx';
+import { ProjectDetail, countProjectDetailLines } from '../components/ProjectDetail.tsx';
 
 interface ExplorerProps {
   onError: (msg: string) => void;
@@ -23,6 +24,8 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [focusIdx, setFocusIdx] = useState(0);
   const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);
+  const [detailScroll, setDetailScroll] = useState(0);
+  const { stdout } = useStdout();
 
   useEffect(() => {
     if (!target) return;
@@ -49,6 +52,22 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
 
     onTargetHandled?.();
   }, [target]);
+
+  useEffect(() => {
+    const projs = store.getProjects();
+    const items: FlatItem[] = [];
+    for (const p of projs) {
+      items.push({ type: 'project', id: p.id, depth: 0 });
+      if (expanded.has(p.id)) {
+        for (const t of store.getTasks(p.id)) {
+          items.push({ type: 'task', id: t.id, depth: 1, parentId: p.id });
+        }
+      }
+    }
+    const item = items[focusIdx];
+    if (item?.type === 'project') setSelectedTask(undefined);
+    setDetailScroll(0);
+  }, [focusIdx, expanded, store]);
 
   const projects = store.getProjects();
 
@@ -102,11 +121,24 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
       if (item && item.parentId) {
         store.createTask(item.parentId, 'New task');
       }
+    } else if (key.pageUp || key.pageDown) {
+      const item = flatItems[focusIdx];
+      if (item && item.type === 'project') {
+        const proj = store.getProject(item.id);
+        const maxScroll = proj
+          ? Math.max(0, countProjectDetailLines(proj, { showDescription: true, tasks: store.getTasks(proj.id) }) - detailVisibleLines)
+          : 0;
+        if (key.pageUp) setDetailScroll(s => Math.max(0, s - 1));
+        else setDetailScroll(s => Math.min(s + 1, maxScroll));
+      }
     }
   });
 
+  const detailVisibleLines = Math.max(8, stdout.rows - 6);
+
   const focusedItem = flatItems[focusIdx];
   const displayTask = selectedTask || (focusedItem?.type === 'task' ? store.getTask(focusedItem.id) : undefined);
+  const displayProject = focusedItem?.type === 'project' ? store.getProject(focusedItem.id) : undefined;
 
   return (
     <Box flexDirection="row" flexGrow={1}>
@@ -142,9 +174,17 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
       <Box flexGrow={1} paddingLeft={1}>
         {displayTask ? (
           <DetailPanel task={displayTask} store={store} />
+        ) : displayProject ? (
+          <ProjectDetail
+            project={displayProject}
+            showDescription
+            tasks={store.getTasks(displayProject.id)}
+            scrollOffset={detailScroll}
+            visibleLines={detailVisibleLines}
+          />
         ) : (
           <Box paddingX={2} paddingY={1}>
-            <Text color="#8A8A9A">Select a task to view details</Text>
+            <Text color="#8A8A9A">Select a project or task to view details</Text>
           </Box>
         )}
       </Box>
