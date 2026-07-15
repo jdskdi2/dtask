@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Box, Text, useInput } from 'ink';
 import type { Store } from '../../core/store.ts';
 import type { Task } from '../../core/types.ts';
-import TaskTreeItem from '../components/TaskTreeItem.tsx';
-import DetailPanel from '../components/DetailPanel.tsx';
+import { TaskTreeItem } from '../components/TaskTreeItem.tsx';
+import { DetailPanel } from '../components/DetailPanel.tsx';
 
 interface ExplorerProps {
   onError: (msg: string) => void;
   store: Store;
-  searchQuery: string;
+  target?: { projectId: string; taskId?: string } | null;
+  onTargetHandled?: () => void;
 }
 
 interface FlatItem {
@@ -18,25 +19,44 @@ interface FlatItem {
   parentId?: string;
 }
 
-export default function Explorer({ onError: _onError, store, searchQuery }: ExplorerProps) {
+export function Explorer({ onError: _onError, store, target, onTargetHandled }: ExplorerProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [focusIdx, setFocusIdx] = useState(0);
   const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);
 
-  const projects = store.getProjects().filter(p => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return p.title.toLowerCase().includes(q);
-  });
+  useEffect(() => {
+    if (!target) return;
+    const { projectId, taskId } = target;
+
+    const projs = store.getProjects();
+    const pIdx = projs.findIndex(p => p.id === projectId);
+    if (pIdx < 0) return;
+
+    setExpanded(prev => new Set(prev).add(projectId));
+
+    if (taskId) {
+      const tasks = store.getTasks(projectId);
+      const tIdx = tasks.findIndex(t => t.id === taskId);
+      if (tIdx >= 0) {
+        setFocusIdx(pIdx + 1 + tIdx);
+        const task = tasks[tIdx];
+        if (task) setSelectedTask(task);
+      }
+    } else {
+      setFocusIdx(pIdx);
+      setSelectedTask(undefined);
+    }
+
+    onTargetHandled?.();
+  }, [target]);
+
+  const projects = store.getProjects();
 
   const flatItems: FlatItem[] = [];
   for (const p of projects) {
     flatItems.push({ type: 'project', id: p.id, depth: 0 });
     if (expanded.has(p.id)) {
-      const tasks = store.getTasks(p.id).filter(t => {
-        if (!searchQuery) return true;
-        return t.title.toLowerCase().includes(searchQuery.toLowerCase());
-      });
+      const tasks = store.getTasks(p.id);
       for (const t of tasks) {
         flatItems.push({ type: 'task', id: t.id, depth: 1, parentId: p.id });
       }

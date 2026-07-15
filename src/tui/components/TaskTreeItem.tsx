@@ -7,7 +7,7 @@ interface TaskTreeItemProps {
   selected: boolean;
 }
 
-export default function TaskTreeItem({ task, depth, selected }: TaskTreeItemProps) {
+export function TaskTreeItem({ task, depth, selected }: TaskTreeItemProps) {
   const indent = '  '.repeat(depth);
   const sym = task.status === 'done' ? '\u2713' : '\u25CF';
   const bg = selected ? '#C8DFE8' : undefined;

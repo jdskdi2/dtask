@@ -2,40 +2,27 @@ import { useState, useEffect } from 'react';
 import { Box, Text, useInput, useStdout } from 'ink';
 import type { Task, TaskStatus } from '../../core/types.ts';
 import type { Store } from '../../core/store.ts';
-import ProjectSummaryBar from '../components/ProjectSummaryBar.tsx';
-import ProjectDetail from '../components/ProjectDetail.tsx';
+import { ProjectDetail } from '../components/ProjectDetail.tsx';
 
 interface DashboardProps {
   onError: (msg: string) => void;
   store: Store;
-  searchQuery: string;
   onSelectProject?: (projectId: string) => void;
 }
 
 type Section = 'project-list' | 'in-progress' | 'upcoming' | 'done-this-week' | 'done-last-week';
 
-export default function Dashboard({ onError: _onError, store, searchQuery, onSelectProject }: DashboardProps) {
+export function Dashboard({ onError: _onError, store, onSelectProject }: DashboardProps) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [detailFocused, setDetailFocused] = useState(false);
   const [detailScroll, setDetailScroll] = useState(0);
   const { stdout } = useStdout();
 
-  const projects = store.getProjects().filter(p => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
-  });
-
+  const projects = store.getProjects();
   const allTasks = store.getTasks();
-  const inProgress = allTasks
-    .filter(t => t.status === 'in-progress')
-    .filter(t => !searchQuery || t.title.toLowerCase().includes(searchQuery.toLowerCase()));
-  const upcoming = allTasks
-    .filter(t => t.status === 'todo')
-    .filter(t => !searchQuery || t.title.toLowerCase().includes(searchQuery.toLowerCase()));
-  const doneItems = allTasks
-    .filter(t => t.status === 'done')
-    .filter(t => !searchQuery || t.title.toLowerCase().includes(searchQuery.toLowerCase()));
+  const inProgress = allTasks.filter(t => t.status === 'in-progress');
+  const upcoming = allTasks.filter(t => t.status === 'todo');
+  const doneItems = allTasks.filter(t => t.status === 'done');
 
   const cycle: TaskStatus[] = ['todo', 'in-progress', 'done'];
 
@@ -133,10 +120,6 @@ export default function Dashboard({ onError: _onError, store, searchQuery, onSel
 
   return (
     <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
-      <Box paddingBottom={1}>
-        <ProjectSummaryBar projects={projects} />
-      </Box>
-
       <Box flexDirection="row" height={detailVisibleLines + 4}>
         <Box flexDirection="column" width={22} borderStyle="round" borderColor="#D8D0C8" paddingX={1} paddingY={1}>
           {projects.length === 0 && <Text color="#8A8A9A">No projects</Text>}

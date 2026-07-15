@@ -9,7 +9,7 @@ interface ProjectDetailProps {
   visibleLines: number;
 }
 
-export default function ProjectDetail({ project, scrollOffset, visibleLines }: ProjectDetailProps) {
+export function ProjectDetail({ project, scrollOffset, visibleLines }: ProjectDetailProps) {
   if (!project) {
     return (
     <Box flexDirection="column" flexGrow={1} paddingX={1}>

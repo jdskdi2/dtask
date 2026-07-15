@@ -50,6 +50,16 @@ npx tsx src/cli/index.ts   # 직접 실행
 - **테스트:** `__tests__/*.test.ts` 에 작성, `describe/it` 사용
 - **스타일:** 외부 UI 라이브러리 최소화 (Ink 외 모든 UI 직접 구현)
 
+## Documents
+
+1. Requirement: docs/requirements.md
+   - 신규 기능의 추가, 기존 기능의 변경, UI의 변경 시 요구사항 문서를 먼저 읽고 수정 계획을 수립한다.
+   - Requirement 문서는 AI 임의로 추가, 수정, 삭제하지 않는다.
+   - Requirement 문서의 추가, 수정, 삭제가 필요한 경우 사용자에게 명확한 이유와 변경 방향을 제시하고 승인을 받은 후 적용해야한다.
+2. ADR: docs/adr/**
+   - Architecture Decision 관련 변경 시 ADR 문서를 먼저 추가한다.
+3. Design: docs/DESIGN.md
+
 ## 설계 결정 (변경 전 반드시 숙지)
 
 1. **상태관리:** 외부 라이브러리 없이 Proxy 기반 store. store는 모든 데이터를 메모리에 보유, 파일 변경시 갱신.

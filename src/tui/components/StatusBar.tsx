@@ -3,16 +3,12 @@ import { Box, Text } from 'ink';
 interface StatusBarProps {
   view: 'dashboard' | 'explorer';
   searchActive: boolean;
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
-  onSearchExit: () => void;
   errorMessage?: string;
 }
 
-export default function StatusBar({
+export function StatusBar({
   view,
   searchActive,
-  searchQuery,
   errorMessage,
 }: StatusBarProps) {
 
@@ -30,11 +26,7 @@ export default function StatusBar({
   if (searchActive) {
     return (
       <Box paddingX={1}>
-        <Text>
-          <Text color="#8A8A9A">search{'>'} </Text>
-          <Text color="#3A3A4A">{searchQuery}</Text>
-          <Text>_</Text>
-        </Text>
+        <Text color="#8A8A9A">search active                                    Esc:clear</Text>
       </Box>
     );
   }

@@ -1,15 +1,16 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Box, useInput, useStdout } from 'ink';
-import TabBar from './components/TabBar.tsx';
-import StatusBar from './components/StatusBar.tsx';
-import Dashboard from './views/Dashboard.tsx';
-import Explorer from './views/Explorer.tsx';
-import HelpModal from './components/HelpModal.tsx';
+import { SearchBar } from './components/SearchBar.tsx';
+import { SearchOverlay, collectSearchMatches } from './components/SearchOverlay.tsx';
+import { StatusBar } from './components/StatusBar.tsx';
+import { Dashboard } from './views/Dashboard.tsx';
+import { Explorer } from './views/Explorer.tsx';
+import { HelpModal } from './components/HelpModal.tsx';
 import { getStore } from '../core/store.ts';
 
 type View = 'dashboard' | 'explorer';
 
-export default function App() {
+export function App() {
   const { stdout } = useStdout();
   const [termHeight, setTermHeight] = useState(stdout.rows - 1);
 
@@ -25,8 +26,30 @@ export default function App() {
   const [showHelp, setShowHelp] = useState(false);
   const [searchActive, setSearchActive] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocusIdx, setSearchFocusIdx] = useState(0);
+  const [pendingTarget, setPendingTarget] = useState<{ projectId: string; taskId?: string } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
   const store = getStore();
+
+  const searchResults = useMemo(() => {
+    if (!searchActive) return [];
+    return collectSearchMatches(searchQuery, store.getProjects(), store.getTasks());
+  }, [searchQuery, searchActive, store]);
+
+  const handleSearchExit = useCallback(() => {
+    setSearchActive(false);
+    setSearchQuery('');
+    setSearchFocusIdx(0);
+  }, []);
+
+  const handleTargetHandled = useCallback(() => {
+    setPendingTarget(null);
+  }, []);
+
+  const handleError = useCallback((msg: string) => {
+    setErrorMessage(msg);
+    setTimeout(() => setErrorMessage(undefined), 5000);
+  }, []);
 
   useInput((_input: string, key) => {
     if (showHelp) {
@@ -37,6 +60,51 @@ export default function App() {
     }
 
     if (searchActive) {
+      if (key.escape) {
+        handleSearchExit();
+        return;
+      }
+      if (key.return) {
+        const selected = searchResults[searchFocusIdx];
+        if (selected) {
+          if (selected.type === 'task') {
+            setPendingTarget({ projectId: selected.projectId!, taskId: selected.id });
+          } else {
+            setPendingTarget({ projectId: selected.id });
+          }
+          setView('explorer');
+        }
+        handleSearchExit();
+        return;
+      }
+      if (key.backspace || key.delete) {
+        setSearchQuery(q => q.slice(0, -1));
+        return;
+      }
+      if (key.downArrow || _input === 'j') {
+        setSearchFocusIdx(i => {
+          if (i >= searchResults.length - 1) return i;
+          const cur = searchResults[i];
+          const nxt = searchResults[i + 1];
+          if (cur && nxt && cur.type !== nxt.type) return i;
+          return i + 1;
+        });
+        return;
+      }
+      if (key.upArrow || _input === 'k') {
+        setSearchFocusIdx(i => {
+          if (i <= 0) return 0;
+          const cur = searchResults[i];
+          const prev = searchResults[i - 1];
+          if (cur && prev && cur.type !== prev.type) return i;
+          return i - 1;
+        });
+        return;
+      }
+      if (_input.length === 1 && _input >= ' ') {
+        setSearchQuery(q => q + _input);
+        setSearchFocusIdx(0);
+      }
       return;
     }
 
@@ -58,6 +126,7 @@ export default function App() {
     if (_input === '/') {
       setSearchActive(true);
       setSearchQuery('');
+      setSearchFocusIdx(0);
       return;
     }
 
@@ -66,33 +135,20 @@ export default function App() {
     }
   });
 
-  const handleSearchExit = useCallback(() => {
-    setSearchActive(false);
-    setSearchQuery('');
-  }, []);
-
-  const handleSearchChange = useCallback((query: string) => {
-    setSearchQuery(query);
-  }, []);
-
-  const handleError = useCallback((msg: string) => {
-    setErrorMessage(msg);
-    setTimeout(() => setErrorMessage(undefined), 5000);
-  }, []);
-
   return (
     <Box flexDirection="column" height={termHeight}>
-      <TabBar activeView={view} />
+      <SearchBar view={view} searchActive={searchActive} searchQuery={searchQuery} />
       {showHelp ? (
         <Box flexGrow={1}>
           <HelpModal onClose={() => setShowHelp(false)} />
         </Box>
+      ) : searchActive ? (
+        <SearchOverlay matches={searchResults} focusIdx={searchFocusIdx} />
       ) : view === 'dashboard' ? (
         <Box flexGrow={1}>
           <Dashboard
             onError={handleError}
             store={store}
-            searchQuery={searchActive ? searchQuery : ''}
             onSelectProject={() => setView('explorer')}
           />
         </Box>
@@ -101,16 +157,14 @@ export default function App() {
           <Explorer
             onError={handleError}
             store={store}
-            searchQuery={searchActive ? searchQuery : ''}
+            target={pendingTarget}
+            onTargetHandled={handleTargetHandled}
           />
         </Box>
       )}
       <StatusBar
         view={view}
         searchActive={searchActive}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        onSearchExit={handleSearchExit}
         errorMessage={errorMessage}
       />
     </Box>

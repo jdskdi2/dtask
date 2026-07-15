@@ -7,7 +7,7 @@ interface DetailPanelProps {
   store: Store;
 }
 
-export default function DetailPanel({ task, store }: DetailPanelProps) {
+export function DetailPanel({ task, store }: DetailPanelProps) {
   const statusSym = task.status === 'done' ? '\u2713' : '\u25CF';
   const statusColor = task.status === 'done' ? '#B8E0C4' : task.status === 'in-progress' ? '#B8D4E8' : '#D0D0D0';
 

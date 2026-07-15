@@ -4,7 +4,7 @@ interface HelpModalProps {
   onClose: () => void;
 }
 
-export default function HelpModal({ onClose: _onClose }: HelpModalProps) {
+export function HelpModal({ onClose: _onClose }: HelpModalProps) {
   return (
     <Box
       flexDirection="column"
