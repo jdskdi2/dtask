@@ -5,6 +5,7 @@ import type { Task } from '../../core/types.ts';
 import { TaskTreeItem } from '../components/TaskTreeItem.tsx';
 import { DetailPanel } from '../components/DetailPanel.tsx';
 import { ProjectDetail, countProjectDetailLines } from '../components/ProjectDetail.tsx';
+import { colors } from '../theme.ts';
 
 interface ExplorerProps {
   onError: (msg: string) => void;
@@ -143,9 +144,9 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
   return (
     <Box flexDirection="row" flexGrow={1}>
       <Box minWidth={30} flexDirection="column" paddingX={1}>
-        <Text bold color="#8A8A9A">Project Tree</Text>
+        <Text bold color={colors.textMuted}>Project Tree</Text>
         {flatItems.length === 0 && (
-          <Text color="#8A8A9A">No projects</Text>
+          <Text color={colors.textMuted}>No projects</Text>
         )}
         {flatItems.map((item, i) => {
           if (item.type === 'project') {
@@ -153,7 +154,7 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
             const isExpanded = expanded.has(item.id);
             const sym = isExpanded ? '\u25BC' : '\u25B6';
             return (
-              <Text key={item.id} backgroundColor={i === focusIdx ? '#C8DFE8' : undefined} color="#3A3A4A">
+              <Text key={item.id} backgroundColor={i === focusIdx ? colors.selected : undefined} color={colors.text}>
                 {'  '.repeat(item.depth)}{sym} {p?.title || item.id}
               </Text>
             );
@@ -184,7 +185,7 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
           />
         ) : (
           <Box paddingX={2} paddingY={1}>
-            <Text color="#8A8A9A">Select a project or task to view details</Text>
+            <Text color={colors.textMuted}>Select a project or task to view details</Text>
           </Box>
         )}
       </Box>

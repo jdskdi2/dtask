@@ -1,0 +1,31 @@
+export const colors = {
+  primary: "#59C2FF",
+  onPrimary: "#0A0E14",
+  secondary: "#D2A6FF",
+  onSecondary: "#0A0E14",
+  accent: "#86B300",
+  onAccent: "#0A0E14",
+  warning: "#FFB454",
+  onWarning: "#0A0E14",
+  danger: "#F07178",
+  onDanger: "#0A0E14",
+  text: "#B3B1AD",
+  textMuted: "#62656A",
+  bg: "#0A0E14",
+  bgPanel: "#11151C",
+  border: "#2A2F3A",
+  selected: "#1B2632",
+  statusTodo: "#62656A",
+  statusInProgress: "#59C2FF",
+  statusDone: "#86B300",
+  helpBg: "#11151C",
+  searchBg: "#0A0E14",
+} as const;
+
+export type TaskStatus = "todo" | "in-progress" | "done";
+
+export function statusColor(status: TaskStatus): string {
+  if (status === "done") return colors.statusDone;
+  if (status === "in-progress") return colors.statusInProgress;
+  return colors.statusTodo;
+}

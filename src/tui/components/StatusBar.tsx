@@ -1,4 +1,5 @@
 import { Box, Text } from 'ink';
+import { colors } from '../theme.ts';
 
 interface StatusBarProps {
   view: 'dashboard' | 'explorer';
@@ -18,7 +19,7 @@ export function StatusBar({
   if (errorMessage) {
     return (
       <Box paddingX={1}>
-        <Text color="#E8B4B4">ERROR: {errorMessage}</Text>
+        <Text color={colors.danger}>ERROR: {errorMessage}</Text>
       </Box>
     );
   }
@@ -26,14 +27,14 @@ export function StatusBar({
   if (searchActive) {
     return (
       <Box paddingX={1}>
-        <Text color="#8A8A9A">search active                                    Esc:clear</Text>
+        <Text color={colors.textMuted}>search active                                    Esc:clear</Text>
       </Box>
     );
   }
 
   return (
     <Box paddingX={1}>
-      <Text color="#8A8A9A">
+      <Text color={colors.textMuted}>
         {view === 'dashboard' ? dashboardHints : explorerHints}
       </Text>
     </Box>

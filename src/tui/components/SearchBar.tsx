@@ -1,4 +1,5 @@
 import { Box, Text } from 'ink';
+import { colors } from '../theme.ts';
 
 interface SearchBarProps {
   view: 'dashboard' | 'explorer';
@@ -12,8 +13,8 @@ export function SearchBar({ view, searchActive, searchQuery }: SearchBarProps) {
   if (searchActive) {
     return (
       <Box paddingX={1} height={1}>
-        <Text bold color="#8A8A9A">{'>'}</Text>
-        <Text color="#3A3A4A">{searchQuery}</Text>
+        <Text bold color={colors.textMuted}>{'>'}</Text>
+        <Text color={colors.text}>{searchQuery}</Text>
         <Text>_</Text>
       </Box>
     );
@@ -21,8 +22,8 @@ export function SearchBar({ view, searchActive, searchQuery }: SearchBarProps) {
 
   return (
     <Box paddingX={1} height={1}>
-      <Text color="#3A3A4A">{viewLabel}</Text>
-      <Text color="#8A8A9A">  search: /</Text>
+      <Text color={colors.text}>{viewLabel}</Text>
+      <Text color={colors.textMuted}>  search: /</Text>
     </Box>
   );
 }

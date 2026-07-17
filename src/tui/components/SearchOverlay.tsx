@@ -1,6 +1,7 @@
 import { Box, Text } from 'ink';
 import type { Project, Task } from '../../core/types.ts';
 import { fuzzyMatch } from '../utils/fuzzyMatch.ts';
+import { colors } from '../theme.ts';
 
 export interface SearchMatch {
   type: 'project' | 'task';
@@ -19,38 +20,38 @@ export function SearchOverlay({ matches, focusIdx }: SearchOverlayProps) {
   if (matches.length === 0) {
     return (
       <Box flexGrow={1} paddingX={2} paddingY={1}>
-        <Text color="#8A8A9A">No matches</Text>
+        <Text color={colors.textMuted}>No matches</Text>
       </Box>
     );
   }
 
   return (
     <Box flexGrow={1} flexDirection="column" paddingX={1} paddingY={1}>
-      <Box borderStyle="round" borderColor="#D8D0C8" flexDirection="column" paddingX={1} paddingY={1}>
-        <Text bold color="#8A8A9A"> Tasks ({matches.filter(m => m.type === 'task').length})</Text>
+      <Box borderStyle="round" borderColor={colors.border} flexDirection="column" paddingX={1} paddingY={1}>
+        <Text bold color={colors.textMuted}> Tasks ({matches.filter(m => m.type === 'task').length})</Text>
   {matches.filter(m => m.type === 'task').map(m => {
           const gi = matches.findIndex(m2 => m2.id === m.id);
           return (
-            <Text key={m.id} backgroundColor={gi === focusIdx ? '#C8DFE8' : undefined} color="#3A3A4A">
+            <Text key={m.id} backgroundColor={gi === focusIdx ? colors.selected : undefined} color={colors.text}>
               {' '}{'\u25CF'} {m.title}
-              <Text color="#8A8A9A"> {m.subtitle}</Text>
+              <Text color={colors.textMuted}> {m.subtitle}</Text>
             </Text>
           );
         })}
 
-        <Text bold color="#8A8A9A"> Projects ({matches.filter(m => m.type === 'project').length})</Text>
+        <Text bold color={colors.textMuted}> Projects ({matches.filter(m => m.type === 'project').length})</Text>
         {matches.filter(m => m.type === 'project').map(m => {
           const gi = matches.findIndex(m2 => m2.id === m.id);
           return (
-            <Text key={m.id} backgroundColor={gi === focusIdx ? '#C8DFE8' : undefined} color="#3A3A4A">
+            <Text key={m.id} backgroundColor={gi === focusIdx ? colors.selected : undefined} color={colors.text}>
               {' '}{'\u25A1'} {m.title}
-              <Text color="#8A8A9A"> {m.subtitle}</Text>
+              <Text color={colors.textMuted}> {m.subtitle}</Text>
             </Text>
           );
         })}
 
         <Box marginTop={1}>
-          <Text color="#8A8A9A">{matches.length} matches    {'\u2191\u2193'} j/k navigate  Enter</Text>
+          <Text color={colors.textMuted}>{matches.length} matches    {'\u2191\u2193'} j/k navigate  Enter</Text>
         </Box>
       </Box>
     </Box>
