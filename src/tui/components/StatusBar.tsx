@@ -18,7 +18,7 @@ export function StatusBar({
 
   if (errorMessage) {
     return (
-      <Box paddingX={1}>
+      <Box paddingX={1} borderTop borderColor={colors.border}>
         <Text color={colors.danger}>ERROR: {errorMessage}</Text>
       </Box>
     );
@@ -26,14 +26,14 @@ export function StatusBar({
 
   if (searchActive) {
     return (
-      <Box paddingX={1}>
+      <Box paddingX={1} borderTop borderColor={colors.border}>
         <Text color={colors.textMuted}>search active                                    Esc:clear</Text>
       </Box>
     );
   }
 
   return (
-    <Box paddingX={1}>
+    <Box paddingX={1} borderTop borderColor={colors.border}>
       <Text color={colors.textMuted}>
         {view === 'dashboard' ? dashboardHints : explorerHints}
       </Text>

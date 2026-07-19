@@ -1,8 +1,6 @@
 export const colors = {
   primary: "#59C2FF",
-  onPrimary: "#0A0E14",
-  secondary: "#D2A6FF",
-  onSecondary: "#0A0E14",
+  secondary: "#CAACFA",
   accent: "#86B300",
   onAccent: "#0A0E14",
   warning: "#FFB454",

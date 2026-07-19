@@ -137,7 +137,9 @@ export function App() {
 
   return (
     <Box flexDirection="column" height={termHeight}>
+      {/* Header band (1 line) */}
       <SearchBar view={view} searchActive={searchActive} searchQuery={searchQuery} />
+      {/* Content band (fills height, scrolls independently) */}
       {showHelp ? (
         <Box flexGrow={1}>
           <HelpModal onClose={() => setShowHelp(false)} />
@@ -162,6 +164,7 @@ export function App() {
           />
         </Box>
       )}
+      {/* Footer band (1 line) */}
       <StatusBar
         view={view}
         searchActive={searchActive}

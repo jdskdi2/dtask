@@ -274,49 +274,52 @@ open ──→ progress ──→ closed
 
 ### 5.1 TUI 레이아웃
 
-화면은 SearchBar / 본문 영역 / StatusBar 세 영역으로 구성된다:
+화면은 Header / 본문 영역(Content) / Footer 세 영역으로 구성되는 strict three-band stack이다:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ Dashboard  search: /                                        │  ← SearchBar (normal)
-├─────────────────────────────────────────────────────────────┤
+┌─ Header (1 line) ──────────────────────────────────────────┐
+│ DTASK  Dashboard   search: /                              │  ← Header (title + active tab)
+├─ Content (fills height, scrolls independently) ────────────┤
 │                                                             │
-│  ┌──────────┬─────────────────────────────────────────────┐ │
-│  │ ▼ Web    │  ○ 07-15 기획 완료                          │ │
-│  │   Mobile │  ○ 07-30 알파 출시                          │ │
-│  │   Backend│  ● 08-15 베타 출시                          │ │
-│  │   Blog   │                                              │ │
-│  │          │  □ High: 서드파티 API 의존성                 │ │
-│  ├──────────┴─────────────────────────────────────────────┤ │
-│  │ In Progress (2)     │ Upcoming (3)                     │ │
-│  │ ● 홈페이지 [feature]│ ○ API 문서 [docs]               │ │
-│  │ ● 로그인 [bugfix]   │ ○ 배포 스크립트 [devops]        │ │
-│  │ ──────────────      │ ──────────────                   │ │
-│  │ Done This Week (1)  │ Done Last Week (0)               │ │
-│  │ ✓ 회원가입          │ No tasks                         │ │
-│  └─────────────────────┴──────────────────────────────────┘ │
-├─────────────────────────────────────────────────────────────┤
-│ Tab:Switch  ↑↓/jk:Navigate  Space:Status  Enter:Open  r:Refresh  /:Search│  ← StatusBar
+│  ┌──────────────────────┬────────────────────────────────┐ │
+│  │ Project Cards (left) │ Task Sections (right)           │ │
+│  │ ▼ Web                │ In Progress (2)                 │ │
+│  │   Mobile             │  ● 홈페이지 [feature]           │ │
+│  │   Backend            │  ● 로그인 [bugfix]              │ │
+│  │   Blog               │ ──────────────                  │ │
+│  │  ○ 07-15 기획 완료   │ Upcoming (3)                    │ │
+│  │  ○ 07-30 알파 출시   │  ○ API 문서 [docs]             │ │
+│  │  □ High: API 의존성  │ Done This Week (1)              │ │
+│  │                      │  ✓ 회원가입                     │ │
+│  └──────────────────────┴────────────────────────────────┘ │
+│  (≥80 cols: 2-col / <80 cols: 1-col collapse)               │
+├─ Footer (1 line) ──────────────────────────────────────────┤
+│ Tab:Switch  ↑↓/jk:Navigate  Space:Status  Enter:Open  r:Refresh  /:Search│  ← Footer
 └─────────────────────────────────────────────────────────────┘
+```
 
-**Search mode일 때 (같은 SearchBar 위치):**
+- **Header**: 상단 1줄, 배경 채움 없음. 좌측에 SW 제목 `DTASK`를 포인트 색(`secondary`)으로, 그 우측에 활성 뷰 탭 이름(Dashboard/Explorer)을 `textMuted`로 표시. 검색 모드는 `search> ` 프롬프트를 `textMuted`로 표시.
+- **Footer**: 하단 1줄, Content와 `border` 상단 룰로 분리. 에러는 `danger`로 표시.
+- **Content**: Dashboard / Explorer / Help 중 하나. width ≥ 80일 때 Dashboard 2-col(좌 project cards / 우 task sections), < 80일 때 1-col로 collapse. Explorer는 width ≥ 60일 때 tree(좌)+detail(우), < 60일 때 detail이 tree 아래로 stack.
+
+**Search mode일 때 (같은 Header 위치):**
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ > API                                                        │  ← SearchBar (search)
-├─────────────────────────────────────────────────────────────┤
+┌─ Header (1 line) ──────────────────────────────────────────┐
+│ search> API                                                 │  ← Header (search)
+├─ Content ──────────────────────────────────────────────────┤
 │ ┌─────────────────────────────────────────────────────────┐ │
 │ │ Tasks (3)                                               │ │
 │ │  ● Web/API 문서                    ● todo               │ │
 │ │  ● Web/API 설계                   ● in-progress         │ │
 │ │  ○ Backend/API 서버 구축           ● todo               │ │
 │ │ Projects (1)                                            │ │
-│ │  □ Web                          "api" in description    │ │
+│ │  ○ Web                          "api" in description    │ │
 │ │                                                         │ │
 │ │ 4 matches                     ↑↓ j/k navigate  Enter    │ │
 │ └─────────────────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────────────────┤
-│ search active                                    Esc:clear  │  ← StatusBar
+├─ Footer (1 line) ──────────────────────────────────────────┤
+│ search active                                    Esc:clear  │  ← Footer
 └─────────────────────────────────────────────────────────────┘
 ```
 ```
@@ -364,20 +367,20 @@ open ──→ progress ──→ closed
 ### 5.4 Dashboard 뷰 구성
 
 Dashboard는 **프로젝트 개요 + 태스크 현황**을 한눈에 보여준다.
-화면 높이를 3:7 비율로 나누어 상단은 프로젝트 영역, 하단은 태스크 영역으로 구성된다.
+width ≥ 80일 때 좌측은 프로젝트 영역, 우측은 태스크 영역의 2-col로 구성되며, < 80일 때는 1-col로 collapse된다.
 
-#### 상단: 프로젝트 영역 (3/10)
+#### 좌측: 프로젝트 영역 (Project Cards)
 
 
 - **ProjectList + ProjectDetail** (2-pane)
   - 좌측: **ProjectList** — 프로젝트 이름 목록
     - ↑↓: 선택 변경 → 우측 Detail 즉시 갱신
     - Enter: 해당 프로젝트의 Explorer 뷰로 이동
-  - 우측: **ProjectDetail** — 선택된 프로젝트 상세 (3:7 비율)
-    - Milestones (3개): `○ 07-25 Catalog` 형태 (심볼 + 날짜 + 제목)
+  - 우측: **ProjectDetail** — 선택된 프로젝트 상세
+    - Milestones: `○ 07-25 Catalog` 형태 (심볼 + 날짜 + 제목)
     - Risks: `□ High: 결제 API 의존성` 형태 (심볼 + Severity + 설명)
 
-#### 하단: 태스크 영역 (7/10)
+#### 우측: 태스크 영역 (Task Sections)
 
 - **InProgressSection**: status === 'in-progress'인 태스크
   - 각 행: 심볼 + 제목 + 태그

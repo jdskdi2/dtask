@@ -141,9 +141,11 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
   const displayTask = selectedTask || (focusedItem?.type === 'task' ? store.getTask(focusedItem.id) : undefined);
   const displayProject = focusedItem?.type === 'project' ? store.getProject(focusedItem.id) : undefined;
 
+  const twoCol = stdout.columns >= 60;
+
   return (
-    <Box flexDirection="row" flexGrow={1}>
-      <Box minWidth={30} flexDirection="column" paddingX={1}>
+    <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={1}>
+      <Box minWidth={twoCol ? 30 : undefined} flexDirection="column" paddingX={1}>
         <Text bold color={colors.textMuted}>Project Tree</Text>
         {flatItems.length === 0 && (
           <Text color={colors.textMuted}>No projects</Text>

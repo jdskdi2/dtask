@@ -120,59 +120,53 @@ export function Dashboard({ onError: _onError, store, onSelectProject }: Dashboa
 
   const projectIdx = currentSection === 'project-list' ? sectionOffset(focusIdx) : -1;
 
-  return (
-    <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
-      <Box flexDirection="row" height={detailVisibleLines + 4}>
-        <Box flexDirection="column" width={22} borderStyle="round" borderColor={colors.border} paddingX={1} paddingY={1}>
-          {projects.length === 0 && <Text color={colors.textMuted}>No projects</Text>}
-          {projects.map((p, i) => (
-            <Text
-              key={p.id}
-              backgroundColor={currentSection === 'project-list' && projectIdx === i ? colors.selected : undefined}
-              color={colors.text}
-            >
-              {' '}{p.title}
-            </Text>
-          ))}
-        </Box>
+  const twoCol = stdout.columns >= 80;
 
-        <Box flexDirection="column" flexGrow={1} borderStyle="round" borderColor={colors.border} marginLeft={1} paddingY={1}>
+  return (
+    <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={1} paddingX={1} paddingY={1} gap={1}>
+      <Box flexDirection="column" width={twoCol ? 30 : undefined} borderStyle="single" borderColor={colors.border} paddingX={1} paddingY={1}>
+        <Text bold color={colors.textMuted}> Projects</Text>
+        {projects.length === 0 && <Text color={colors.textMuted}>  No projects</Text>}
+        {projects.map((p, i) => (
+          <Text
+            key={p.id}
+            backgroundColor={currentSection === 'project-list' && projectIdx === i ? colors.selected : undefined}
+            color={colors.text}
+          >
+            {' '}{p.title}
+          </Text>
+        ))}
+
+        <Box marginTop={1}>
           <ProjectDetail project={selectedProject ?? null} scrollOffset={detailScroll} visibleLines={detailVisibleLines} />
         </Box>
       </Box>
 
-      <Box flexDirection="row" flexGrow={7} marginTop={1} gap={1}>
-        <Box flexDirection="column" flexGrow={1} borderStyle="round" borderColor={colors.border} paddingX={1} paddingY={1}>
-          <Text bold color={colors.textMuted}> In Progress ({inProgress.length})</Text>
-          {inProgress.length === 0 && <Text color={colors.textMuted}>  No tasks</Text>}
-          {inProgress.map((t, i) => {
-            const gi = projects.length + i;
-            return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
-          })}
+      <Box flexDirection="column" flexGrow={1} borderStyle="single" borderColor={colors.border} paddingX={1} paddingY={1}>
+        <Text bold color={colors.textMuted}> In Progress ({inProgress.length})</Text>
+        {inProgress.length === 0 && <Text color={colors.textMuted}>  No tasks</Text>}
+        {inProgress.map((t, i) => {
+          const gi = projects.length + i;
+          return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
+        })}
 
-          <Text color={colors.border}>{'─'.repeat(30)}</Text>
+        <Text color={colors.border}>{'─'.repeat(30)}</Text>
 
-          <Text bold color={colors.textMuted}> Done This Week</Text>
-          {doneItems.length === 0 && <Text color={colors.textMuted}>  No tasks</Text>}
-          {doneItems.map((t, i) => {
-            const gi = projects.length + inProgress.length + upcoming.length + i;
-            return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
-          })}
-        </Box>
+        <Text bold color={colors.textMuted}> Upcoming ({upcoming.length})</Text>
+        {upcoming.length === 0 && <Text color={colors.textMuted}>  No tasks</Text>}
+        {upcoming.map((t, i) => {
+          const gi = projects.length + inProgress.length + i;
+          return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
+        })}
 
-        <Box flexDirection="column" flexGrow={1} borderStyle="round" borderColor={colors.border} paddingX={1} paddingY={1}>
-          <Text bold color={colors.textMuted}> Upcoming ({upcoming.length})</Text>
-          {upcoming.length === 0 && <Text color={colors.textMuted}>  No tasks</Text>}
-          {upcoming.map((t, i) => {
-            const gi = projects.length + inProgress.length + i;
-            return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
-          })}
+        <Text color={colors.border}>{'─'.repeat(30)}</Text>
 
-          <Text color={colors.border}>{'─'.repeat(30)}</Text>
-
-          <Text bold color={colors.textMuted}> Done Last Week</Text>
-          <Text color={colors.textMuted}>  No tasks</Text>
-        </Box>
+        <Text bold color={colors.textMuted}> Done This Week ({doneItems.length})</Text>
+        {doneItems.length === 0 && <Text color={colors.textMuted}>  No tasks</Text>}
+        {doneItems.map((t, i) => {
+          const gi = projects.length + inProgress.length + upcoming.length + i;
+          return <TaskListItem key={t.id} task={t} selected={focusIdx === gi} />;
+        })}
       </Box>
     </Box>
   );

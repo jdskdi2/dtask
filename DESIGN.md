@@ -9,9 +9,7 @@ description: |
 
 colors:
   primary: "#59C2FF"
-  onPrimary: "#0A0E14"
-  secondary: "#D2A6FF"
-  onSecondary: "#0A0E14"
+  secondary: "#CAACFA"
   accent: "#86B300"
   onAccent: "#0A0E14"
   warning: "#FFB454"
@@ -68,9 +66,9 @@ spacing:
 components:
   header:
     backgroundColor: "{colors.bg}"
+    titleColor: "{colors.secondary}"
+    tabTextColor: "{colors.textMuted}"
     textColor: "{colors.text}"
-    activeTextColor: "{colors.onPrimary}"
-    activeBackgroundColor: "{colors.primary}"
     typography: "{typography.tab}"
     height: 1
   footer:
@@ -130,12 +128,12 @@ inversion), never through shadows or gradients.
 
 ### Brand & Accent
 - **Primary** (`{colors.primary}` — `#59C2FF`): focus ring, active tab fill, shortcut-key labels, edit-mode border. The single brightest signal in the UI and the required `primary` token for the design system.
-- **Secondary** (`{colors.secondary}` — `#D2A6FF`): reserved non-critical accent. **Currently unreferenced by any component** — documented here as a reserved extension point; intentional `orphaned-tokens` lint state, not an error.
+- **Secondary** (`{colors.secondary}` — `#CAACFA`): 포인트 색. Header의 SW 제목(`DTASK`) 표시에 사용되는 보조 강조색.
 - **Accent** (`{colors.accent}` — `#86B300`): success / completed-state color, also the `statusDone` phase color.
 - **Warning** (`{colors.warning}` — `#FFB454`): caution signals.
 - **Danger** (`{colors.danger}` — `#F07178`): delete confirmation, error messages in the Footer.
 
-Each of the above carries an `on*` pair (`{colors.onPrimary}`, `{colors.onSecondary}`, `{colors.onAccent}`, `{colors.onWarning}`, `{colors.onDanger}`) set to the near-black canvas (`#0A0E14`) for text placed on a filled background.
+Each of the above carries an `on*` pair (`{colors.onAccent}`, `{colors.onWarning}`, `{colors.onDanger}`) set to the near-black canvas (`#0A0E14`) for text placed on a filled background. (`{colors.onPrimary}` and `{colors.onSecondary}` were removed — the Header uses no filled background, so no on-color is needed for them.)
 
 ### Surface
 - **Canvas** (`{colors.bg}` — `#0A0E14`): the terminal background; every screen floor.
@@ -192,7 +190,7 @@ roles are defined in the front-matter `typography:` block.
 
 | Token | Weight | Color | Use |
 |---|---|---|---|
-| `{typography.tab}` | bold | active = `{colors.onPrimary}` on `{colors.primary}` | Active Header label |
+| `{typography.tab}` | bold | title in `{header.titleColor}`, tab in `{header.tabTextColor}` | Header SW title `DTASK` + active tab name |
 | `{typography.title}` | bold | `{colors.text}` | Project / section headers, card titles |
 | `{typography.body}` | normal | `{colors.text}` | Default readable text, tree rows, descriptions |
 | `{typography.key}` | bold | `{colors.primary}` | Shortcut key labels inside `[ ]` |
@@ -215,7 +213,7 @@ Strict three-band vertical stack; never broken:
 └──────────────────────────────────────────────────────┘
 ```
 
-- **Dashboard**: optional two columns — project cards (left) + task sections
+- **Dashboard**: two columns — project cards (left) + task sections
   (right: In Progress / Upcoming / Done This Week). Collapses to one column
   below `{spacing.column-2}` (80 columns).
 - **Explorer**: two columns — project tree (left) + detail panel (right). Below
@@ -256,9 +254,10 @@ Each component references the tokens (§2) and the status encoding (§3); it nev
 redefines symbols or colors. Named entries mirror the front-matter `components:`
 block. Examples are shown inline as code within each component's description.
 
-- **Header** (`header`): top, 1 line. Inactive items in `{colors.text}`; active
-  item rendered as `[bracket]` with `{colors.primary}` background and
-  `{colors.onPrimary}` text.
+- **Header** (`header`): top, 1 line, **no background fill**. Left: SW title
+  `DTASK` in `{header.titleColor}` (point color). Immediately right: the active
+  tab name in `{header.tabTextColor}`. Emphasis is color/weight only — never a
+  filled background.
 - **Footer** (`footer`): bottom, 1 line, separated from content by a
   `{colors.border}` rule. Error messages render in `{colors.danger}`. The search
   prompt is shown as `search> ` in `{colors.textMuted}`.
@@ -337,7 +336,5 @@ No raster images, icons, or logos. All visuals are text, box-drawing, and the
 ## 12. Known Gaps
 
 - **No pixel-accurate typography**: terminals render the host's mono face; sizes/weights are relative, not absolute px. The `typography:` block documents roles, not measured metrics.
-- **`secondary` token unused**: `{colors.secondary}` is defined but has no current component usage; reserved for future non-critical accenting. This is an intentional `orphaned-tokens` lint state.
 - **No light mode**: the design system ships only the Ayu Dark palette.
-- **Status encoding is the only iconography**: the `○ ◐ ● ▼ ▶` glyphs are the entire visual language; richer iconography is out of scope for a terminal UI.
 - **Responsive behavior is width-driven only**: there is no height-based or device-based adaptation beyond the two column-breakpoint thresholds.

@@ -8,21 +8,21 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ view, searchActive, searchQuery }: SearchBarProps) {
-  const viewLabel = view === 'dashboard' ? 'Dashboard' : 'Explorer';
-
   if (searchActive) {
     return (
       <Box paddingX={1} height={1}>
-        <Text bold color={colors.textMuted}>{'>'}</Text>
+        <Text bold color={colors.textMuted}>{'search> '}</Text>
         <Text color={colors.text}>{searchQuery}</Text>
         <Text>_</Text>
       </Box>
     );
   }
 
+  const tabLabel = view === 'dashboard' ? 'Dashboard' : 'Explorer';
   return (
     <Box paddingX={1} height={1}>
-      <Text color={colors.text}>{viewLabel}</Text>
+      <Text bold color={colors.secondary}>DTASK</Text>
+      <Text color={colors.textMuted}>{`  ${tabLabel}`}</Text>
       <Text color={colors.textMuted}>  search: /</Text>
     </Box>
   );
