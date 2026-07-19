@@ -257,7 +257,8 @@ block. Examples are shown inline as code within each component's description.
 - **Header** (`header`): top, 1 line, **no background fill**. Left: SW title
   `DTASK` in `{header.titleColor}` (point color). Immediately right: the active
   tab name in `{header.tabTextColor}`. Emphasis is color/weight only — never a
-  filled background.
+  filled background. Header is separated from the Content band below by a
+  `{colors.border}` rule, mirroring the Footer's top rule.
 - **Footer** (`footer`): bottom, 1 line, separated from content by a
   `{colors.border}` rule. Error messages render in `{colors.danger}`. The search
   prompt is shown as `search> ` in `{colors.textMuted}`.

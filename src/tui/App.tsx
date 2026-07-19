@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
-import { Box, useInput, useStdout } from 'ink';
+import { Box, Text, useInput, useStdout } from 'ink';
 import { SearchBar } from './components/SearchBar.tsx';
 import { SearchOverlay, collectSearchMatches } from './components/SearchOverlay.tsx';
 import { StatusBar } from './components/StatusBar.tsx';
@@ -7,6 +7,7 @@ import { Dashboard } from './views/Dashboard.tsx';
 import { Explorer } from './views/Explorer.tsx';
 import { HelpModal } from './components/HelpModal.tsx';
 import { getStore } from '../core/store.ts';
+import { colors } from './theme.ts';
 
 type View = 'dashboard' | 'explorer';
 
@@ -139,6 +140,8 @@ export function App() {
     <Box flexDirection="column" height={termHeight}>
       {/* Header band (1 line) */}
       <SearchBar view={view} searchActive={searchActive} searchQuery={searchQuery} />
+      {/* Divider between Header and Content */}
+      <Text color={colors.border}>{'─'.repeat(stdout.columns)}</Text>
       {/* Content band (fills height, scrolls independently) */}
       {showHelp ? (
         <Box flexGrow={1}>
