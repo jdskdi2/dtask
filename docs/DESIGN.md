@@ -48,7 +48,7 @@ typography:
   status:
     weight: normal
     color: "{colors.textMuted}"
-    role: "StatusBar keymap hints and metadata lines"
+    role: "Footer hints and metadata lines"
   help:
     weight: normal
     role: "HelpModal key/action reference text"
@@ -66,14 +66,14 @@ spacing:
   column-detail: 60
 
 components:
-  tab-bar:
+  header:
     backgroundColor: "{colors.bg}"
     textColor: "{colors.text}"
     activeTextColor: "{colors.onPrimary}"
     activeBackgroundColor: "{colors.primary}"
     typography: "{typography.tab}"
     height: 1
-  status-bar:
+  footer:
     backgroundColor: "{colors.bg}"
     textColor: "{colors.textMuted}"
     errorTextColor: "{colors.danger}"
@@ -115,7 +115,7 @@ components:
 dtask is a full-terminal task manager. Every surface is rendered via Ink
 components inside a terminal — no HTML/CSS/browser APIs. Visual hierarchy comes
 from color, bold weight, whitespace, and a shared symbol vocabulary. The
-interface is a strict three-band stack (TabBar / Content / StatusBar); the only
+interface is a strict three-band stack (Header / Content / Footer); the only
 overlay is the Help modal, which replaces the content area.
 
 The system is keyboard-only. There is no mouse, no hover, and no animation —
@@ -133,21 +133,21 @@ inversion), never through shadows or gradients.
 - **Secondary** (`{colors.secondary}` — `#D2A6FF`): reserved non-critical accent. **Currently unreferenced by any component** — documented here as a reserved extension point; intentional `orphaned-tokens` lint state, not an error.
 - **Accent** (`{colors.accent}` — `#86B300`): success / completed-state color, also the `statusDone` phase color.
 - **Warning** (`{colors.warning}` — `#FFB454`): caution signals.
-- **Danger** (`{colors.danger}` — `#F07178`): delete confirmation, error messages in the StatusBar.
+- **Danger** (`{colors.danger}` — `#F07178`): delete confirmation, error messages in the Footer.
 
 Each of the above carries an `on*` pair (`{colors.onPrimary}`, `{colors.onSecondary}`, `{colors.onAccent}`, `{colors.onWarning}`, `{colors.onDanger}`) set to the near-black canvas (`#0A0E14`) for text placed on a filled background.
 
 ### Surface
 - **Canvas** (`{colors.bg}` — `#0A0E14`): the terminal background; every screen floor.
 - **Panel** (`{colors.bgPanel}` — `#11151C`): contained panel surface (Help overlay, secondary regions). One step above canvas.
-- **Border** (`{colors.border}` — `#2A2F3A`): structural lines — the StatusBar rule, panel edges.
+- **Border** (`{colors.border}` — `#2A2F3A`): structural lines — the Footer rule, panel edges.
 - **Selected** (`{colors.selected}` — `#1B2632`): focused-item background. The system's only "elevation" cue — a flat color inversion, no shadow.
 - **Help Background** (`{colors.helpBg}` — `#11151C`): HelpModal surface (equals `{colors.bgPanel}`).
 - **Search Background** (`{colors.searchBg}` — `#0A0E14`): search-prompt surface (equals `{colors.bg}`).
 
 ### Text
 - **Text** (`{colors.text}` — `#B3B1AD`): primary readable text — titles, descriptions, tree rows.
-- **Text Muted** (`{colors.textMuted}` — `#62656A`): secondary / metadata — StatusBar hints, tags, footer-adjacent lines.
+- **Text Muted** (`{colors.textMuted}` — `#62656A`): secondary / metadata — Footer hints, tags, footer-adjacent lines.
 - **On Primary / On Accent / etc.** (`{colors.onPrimary}` `#0A0E14`): text rendered on a filled (primary/accent/warning/danger) background.
 
 ### Semantic & Status
@@ -192,11 +192,11 @@ roles are defined in the front-matter `typography:` block.
 
 | Token | Weight | Color | Use |
 |---|---|---|---|
-| `{typography.tab}` | bold | active = `{colors.onPrimary}` on `{colors.primary}` | Active tab label |
+| `{typography.tab}` | bold | active = `{colors.onPrimary}` on `{colors.primary}` | Active Header label |
 | `{typography.title}` | bold | `{colors.text}` | Project / section headers, card titles |
 | `{typography.body}` | normal | `{colors.text}` | Default readable text, tree rows, descriptions |
 | `{typography.key}` | bold | `{colors.primary}` | Shortcut key labels inside `[ ]` |
-| `{typography.status}` | normal | `{colors.textMuted}` | StatusBar keymap hints, search prompt |
+| `{typography.status}` | normal | `{colors.textMuted}` | Footer hints, search prompt |
 | `{typography.help}` | normal | `{colors.text}` (keys in `{colors.primary}`) | HelpModal reference text |
 
 ### Principles
@@ -209,10 +209,9 @@ roles are defined in the front-matter `typography:` block.
 Strict three-band vertical stack; never broken:
 
 ```
-┌─ TabBar (1 line) ───────────────────────────────────┐
+┌─ Header (1 line) ──────────────────────────────────┐
 │ Content (fills height, scrolls independently)        │
-├─ StatusBar (1 line) ───────────────────────────────┤
-│ Tab:Switch  ↑↓/jk:Navigate  Space:Status  Enter:Open │
+├─ Footer (1 line) ──────────────────────────────────┤
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -233,7 +232,7 @@ Strict three-band vertical stack; never broken:
 | 0 — Flat canvas | `{colors.bg}` fill, no border | Default screen floor, body content |
 | 1 — Panel | `{colors.bgPanel}` fill | HelpModal, contained secondary regions |
 | 2 — Selected inversion | `{colors.selected}` fill | Focused tree row / list item |
-| Border rule | 1px-equivalent `{colors.border}` line | StatusBar top rule, panel edges |
+| Border rule | 1px-equivalent `{colors.border}` line | Footer top rule, panel edges |
 
 There are **no drop shadows, gradients, or blur** in the system — terminals cannot
 render them. Depth is purely the contrast between `{colors.bg}`, `{colors.bgPanel}`,
@@ -257,15 +256,12 @@ Each component references the tokens (§2) and the status encoding (§3); it nev
 redefines symbols or colors. Named entries mirror the front-matter `components:`
 block. Examples are shown inline as code within each component's description.
 
-- **TabBar** (`tab-bar`): top, 1 line. Inactive items in `{colors.text}`; active
+- **Header** (`header`): top, 1 line. Inactive items in `{colors.text}`; active
   item rendered as `[bracket]` with `{colors.primary}` background and
-  `{colors.onPrimary}` text. Right cluster: `[?] Help` `[Q] Quit`. Example active
-  state: `[Dashboard]` (when focused) next to `Explorer`.
-- **StatusBar** (`status-bar`): bottom, 1 line, separated from content by a
-  `{colors.border}` rule. Three states: Normal (keymap hints in
-  `{colors.textMuted}`, e.g. `Tab:Switch  ↑↓/jk:Navigate  Space:Status  Enter:Open`),
-  Search (`search> ` prompt), Error (message in `{colors.danger}`, e.g.
-  `ERROR: file not found`).
+  `{colors.onPrimary}` text.
+- **Footer** (`footer`): bottom, 1 line, separated from content by a
+  `{colors.border}` rule. Error messages render in `{colors.danger}`. The search
+  prompt is shown as `search> ` in `{colors.textMuted}`.
 - **ProjectCard / ProjectDetail** (`project-card`): title, milestone list, risk
   list, task list. Milestones/Risks/Tasks use the §3 symbols with their phase
   colors. Milestone format: `{symbol} YYYY-MM-DD: Title`. Risk format:
@@ -277,11 +273,9 @@ block. Examples are shown inline as code within each component's description.
   `▶ Features` (collapsed) vs `▼ Features` (expanded), focused row gets
   `{colors.selected}` background.
 - **DetailPanel** (`detail-panel`): right panel for a selected task. Subtasks use
-  the §3 symbols. Edit mode (`e`): background → `{colors.bg}`, left border →
-  `{colors.primary}`; fields become editable; save row `[S] Save [Esc] Cancel`.
-- **HelpModal** (`help-modal`): full content-area overlay (`?`). Keys in
-  `{colors.primary}`, actions in `{colors.text}`. Example row:
-  `[Q] Quit   [?] Help   / Search`.
+  the §3 symbols. In edit state the left border uses `{colors.primary}`.
+- **HelpModal** (`help-modal`): full content-area overlay. Keys in
+  `{colors.primary}`, actions in `{colors.text}`.
 - **TagBadge** (`tag-badge`): `[tag]` inline text in `{colors.textMuted}`, no background. Example: `[feature]` `[bugfix]` `[docs]`.
 - **SearchInput / SearchOverlay** (`search-input`): `search> ` prompt in
   `{colors.textMuted}`; matched items highlighted with `{colors.selected}`
@@ -292,7 +286,7 @@ block. Examples are shown inline as code within each component's description.
 
 ### Do
 - Reference `{colors.*}` tokens only — never hardcode a hex in components or docs.
-- Use `{colors.primary}` for focus, active tab, and shortcut-key labels.
+- Use `{colors.primary}` for focus, active Header item, and shortcut-key labels.
 - Pair every status with its §3 symbol — never color alone.
 - Keep the three-band layout; no floating/overlapping UI beyond the Help modal.
 - Use `{colors.selected}` as the only "elevation" cue (flat focus inversion).
@@ -318,14 +312,13 @@ block. Examples are shown inline as code within each component's description.
 | narrow-explorer | < 60 cols | Explorer detail panel stacks under the tree |
 
 ### Touch Targets
-Not applicable — dtask is keyboard-only. All interaction is via keybindings
-documented in the StatusBar and HelpModal; there are no mouse/touch affordances.
+Not applicable — dtask is keyboard-only; there are no mouse/touch affordances.
 
 ### Collapsing Strategy
 - **Dashboard**: 2-up (project cards / task sections) → 1-up stack below 80 cols.
 - **Explorer**: tree + detail side-by-side → detail stacks beneath tree below 60 cols.
-- **TabBar / StatusBar**: always 1 line; they never wrap or collapse.
-- The three-band stack and the `{colors.border}` StatusBar rule hold at every width.
+- **Header / Footer**: always 1 line; they never wrap or collapse.
+- The three-band stack and the `{colors.border}` Footer rule hold at every width.
 
 ### Image Behavior
 No raster images, icons, or logos. All visuals are text, box-drawing, and the
