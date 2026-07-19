@@ -2,6 +2,7 @@ import { Box, Text } from 'ink';
 import type { Project, Task } from '../../core/types.ts';
 import { fuzzyMatch } from '../utils/fuzzyMatch.ts';
 import { colors } from '../theme.ts';
+import { taskStatusSym } from '../utils/dashboardFormat.ts';
 
 export interface SearchMatch {
   type: 'project' | 'task';
@@ -9,6 +10,7 @@ export interface SearchMatch {
   projectId?: string;
   title: string;
   subtitle: string;
+  status?: Task['status'];
 }
 
 interface SearchOverlayProps {
@@ -33,7 +35,7 @@ export function SearchOverlay({ matches, focusIdx }: SearchOverlayProps) {
           const gi = matches.findIndex(m2 => m2.id === m.id);
           return (
             <Text key={m.id} backgroundColor={gi === focusIdx ? colors.selected : undefined} color={colors.text}>
-              {' '}{'\u25CF'} {m.title}
+              {' '}{taskStatusSym(m.status ?? 'todo')} {m.title}
               <Text color={colors.textMuted}> {m.subtitle}</Text>
             </Text>
           );
@@ -44,7 +46,7 @@ export function SearchOverlay({ matches, focusIdx }: SearchOverlayProps) {
           const gi = matches.findIndex(m2 => m2.id === m.id);
           return (
             <Text key={m.id} backgroundColor={gi === focusIdx ? colors.selected : undefined} color={colors.text}>
-              {' '}{'\u25A1'} {m.title}
+              {' '}{'\u25CB'} {m.title}
               <Text color={colors.textMuted}> {m.subtitle}</Text>
             </Text>
           );
@@ -78,6 +80,7 @@ export function collectSearchMatches(query: string, projects: Project[], tasks: 
         projectId: t.project,
         title: `${proj ? proj.title + '/' : ''}${t.title}`,
         subtitle: tags.length > 0 ? `[${tags.join(', ')}]` : '',
+        status: t.status,
       });
     }
   }

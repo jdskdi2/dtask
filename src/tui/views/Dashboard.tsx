@@ -4,6 +4,7 @@ import type { Task, TaskStatus } from '../../core/types.ts';
 import type { Store } from '../../core/store.ts';
 import { ProjectDetail } from '../components/ProjectDetail.tsx';
 import { colors, statusColor as taskStatusColor } from '../theme.ts';
+import { taskStatusSym } from '../utils/dashboardFormat.ts';
 
 interface DashboardProps {
   onError: (msg: string) => void;
@@ -178,7 +179,7 @@ export function Dashboard({ onError: _onError, store, onSelectProject }: Dashboa
 }
 
 function TaskListItem({ task, selected }: { task: Task; selected: boolean }) {
-  const sym = task.status === 'done' ? '\u2713' : '\u25CF';
+  const sym = taskStatusSym(task.status);
   const color = taskStatusColor(task.status);
   const bg = selected ? colors.selected : undefined;
   const tags = task.tags.filter(t => t !== 'task');

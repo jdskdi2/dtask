@@ -1,8 +1,8 @@
 import { Box, Text } from 'ink';
 import type { ReactNode } from 'react';
 import type { Project, Task } from '../../core/types.ts';
-import { formatMilestoneLine, formatRiskLine, taskStatusSym } from '../utils/dashboardFormat.ts';
-import { colors } from '../theme.ts';
+import { taskStatusSym, milestoneSym, riskSym } from '../utils/dashboardFormat.ts';
+import { colors, milestoneStatusColor, riskStatusColor } from '../theme.ts';
 
 interface ProjectDetailProps {
   project: Project | null;
@@ -92,7 +92,12 @@ function buildContentLines(project: Project, opts: ContentOptions): ReactNode[] 
       </Text>,
     );
     for (const m of project.milestones) {
-      lines.push(<Text key={key++} color={colors.text}>{formatMilestoneLine(m)}</Text>);
+      lines.push(
+        <Text key={key++}>
+          <Text color={milestoneStatusColor(m.status)}>{milestoneSym(m.status)}</Text>
+          <Text color={colors.text}> {m.date.slice(5)} {m.title}</Text>
+        </Text>,
+      );
     }
   }
 
@@ -107,7 +112,13 @@ function buildContentLines(project: Project, opts: ContentOptions): ReactNode[] 
       </Text>,
     );
     for (const r of project.risks) {
-      lines.push(<Text key={key++} color={colors.text}>{formatRiskLine(r)}</Text>);
+      const sev = r.severity.charAt(0).toUpperCase() + r.severity.slice(1);
+      lines.push(
+        <Text key={key++}>
+          <Text color={riskStatusColor(r.status)}>{riskSym(r.status)}</Text>
+          <Text color={colors.text}> {sev}: {r.description}</Text>
+        </Text>,
+      );
     }
   }
 

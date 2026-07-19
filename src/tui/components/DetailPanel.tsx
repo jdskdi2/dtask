@@ -2,6 +2,7 @@ import { Box, Text } from 'ink';
 import type { Task } from '../../core/types.ts';
 import type { Store } from '../../core/store.ts';
 import { colors, statusColor as taskStatusColor } from '../theme.ts';
+import { taskStatusSym } from '../utils/dashboardFormat.ts';
 
 interface DetailPanelProps {
   task: Task;
@@ -9,7 +10,7 @@ interface DetailPanelProps {
 }
 
 export function DetailPanel({ task, store }: DetailPanelProps) {
-  const statusSym = task.status === 'done' ? '\u2713' : '\u25CF';
+  const statusSym = taskStatusSym(task.status);
   const statusColor = taskStatusColor(task.status);
 
   return (
@@ -49,7 +50,7 @@ export function DetailPanel({ task, store }: DetailPanelProps) {
           <Text bold color={colors.text}>Subtasks</Text>
           {task.inlineSubtasks.map((s, i) => (
             <Text key={`i-${i}`} color={s.done ? colors.statusDone : colors.text}>
-              {' '}{s.done ? '\u2713' : '\u25CB'} {s.text}
+              {' '}{s.done ? '\u25CF' : '\u25CB'} {s.text}
             </Text>
           ))}
           {task.fileSubtaskIds.map((sid: string) => {

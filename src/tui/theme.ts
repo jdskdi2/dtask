@@ -23,9 +23,43 @@ export const colors = {
 } as const;
 
 export type TaskStatus = "todo" | "in-progress" | "done";
+export type MilestoneStatus = "future" | "active" | "done";
+export type RiskStatus = "open" | "progress" | "closed";
+
+export type StatusPhase = "todo" | "progress" | "done";
+
+const TASK_PHASE: Record<TaskStatus, StatusPhase> = {
+  "todo": "todo",
+  "in-progress": "progress",
+  "done": "done",
+};
+
+const MILESTONE_PHASE: Record<MilestoneStatus, StatusPhase> = {
+  "future": "todo",
+  "active": "progress",
+  "done": "done",
+};
+
+const RISK_PHASE: Record<RiskStatus, StatusPhase> = {
+  "open": "todo",
+  "progress": "progress",
+  "closed": "done",
+};
+
+export function phaseColor(phase: StatusPhase): string {
+  if (phase === "done") return colors.statusDone;
+  if (phase === "progress") return colors.statusInProgress;
+  return colors.statusTodo;
+}
 
 export function statusColor(status: TaskStatus): string {
-  if (status === "done") return colors.statusDone;
-  if (status === "in-progress") return colors.statusInProgress;
-  return colors.statusTodo;
+  return phaseColor(TASK_PHASE[status]);
+}
+
+export function milestoneStatusColor(status: MilestoneStatus): string {
+  return phaseColor(MILESTONE_PHASE[status]);
+}
+
+export function riskStatusColor(status: RiskStatus): string {
+  return phaseColor(RISK_PHASE[status]);
 }

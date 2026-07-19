@@ -10,28 +10,28 @@ describe('formatMilestoneLine', () => {
 
   it('formats active milestone', () => {
     const m: Milestone = { date: '2026-08-01', title: 'Launch', status: 'active' };
-    expect(formatMilestoneLine(m)).toBe('  \u25CF 08-01 Launch');
+    expect(formatMilestoneLine(m)).toBe('  \u25D0 08-01 Launch');
   });
 
   it('formats done milestone', () => {
     const m: Milestone = { date: '2026-06-01', title: 'Kickoff', status: 'done' };
-    expect(formatMilestoneLine(m)).toBe('  \u2713 06-01 Kickoff');
+    expect(formatMilestoneLine(m)).toBe('  \u25CF 06-01 Kickoff');
   });
 });
 
 describe('formatRiskLine', () => {
   it('formats open risk', () => {
     const r: Risk = { severity: 'high', description: 'API dep', status: 'open' };
-    expect(formatRiskLine(r)).toBe('  \u25A1 High: API dep');
+    expect(formatRiskLine(r)).toBe('  \u25CB High: API dep');
   });
 
   it('formats progress risk', () => {
     const r: Risk = { severity: 'medium', description: 'Resources', status: 'progress' };
-    expect(formatRiskLine(r)).toBe('  \u25B6 Medium: Resources');
+    expect(formatRiskLine(r)).toBe('  \u25D0 Medium: Resources');
   });
 
   it('formats closed risk', () => {
     const r: Risk = { severity: 'low', description: 'UI polish', status: 'closed' };
-    expect(formatRiskLine(r)).toBe('  \u2714 Low: UI polish');
+    expect(formatRiskLine(r)).toBe('  \u25CF Low: UI polish');
   });
 });

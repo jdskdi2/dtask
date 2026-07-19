@@ -4,6 +4,24 @@ import { getStore } from '../core/store.ts';
 
 const program = new Command();
 
+// Status symbols (unified: open/○  progress/◐  done/●). Use ASCII fallback if
+// the terminal font cannot render the circle glyphs.
+const SYM_TODO = '\u25CB';
+const SYM_PROGRESS = '\u25D0';
+const SYM_DONE = '\u25CF';
+
+function taskSym(status: string): string {
+  if (status === 'done') return SYM_DONE;
+  if (status === 'in-progress') return SYM_PROGRESS;
+  return SYM_TODO;
+}
+
+function milestoneSym(status: string): string {
+  if (status === 'done') return SYM_DONE;
+  if (status === 'active') return SYM_PROGRESS;
+  return SYM_TODO;
+}
+
 program
   .name('dtask')
   .description('Obsidian-compatible markdown task manager')
@@ -55,7 +73,7 @@ projectCmd
     if (p.milestones.length > 0) {
       console.log('\nMilestones:');
       for (const m of p.milestones) {
-        const sym = m.status === 'done' ? '\u2713' : m.status === 'active' ? '\u25CF' : '\u25CB';
+        const sym = milestoneSym(m.status);
         console.log(`  ${sym} ${m.date}: ${m.title}`);
       }
     }
@@ -64,7 +82,7 @@ projectCmd
       for (const tid of p.taskIds) {
         const t = store.getTask(tid);
         if (t) {
-          const sym = t.status === 'done' ? '\u2713' : t.status === 'in-progress' ? '\u25CF' : '\u25CB';
+          const sym = taskSym(t.status);
           console.log(`  ${sym} ${t.title} [${t.status}]`);
         }
       }
@@ -98,7 +116,7 @@ taskCmd
       return;
     }
     for (const t of tasks) {
-      const sym = t.status === 'done' ? '\u2713' : t.status === 'in-progress' ? '\u25CF' : '\u25CB';
+      const sym = taskSym(t.status);
       const tags = t.tags.length > 0 ? ` [${t.tags.join(', ')}]` : '';
       console.log(`${sym} ${t.id}  ${t.title}${tags}`);
     }
@@ -129,7 +147,7 @@ taskCmd
       console.log(`Task "${id}" not found.`);
       return;
     }
-    const statusSym = t.status === 'done' ? '\u2713' : t.status === 'in-progress' ? '\u25CF' : '\u25CB';
+    const statusSym = taskSym(t.status);
     console.log(`# ${t.title}`);
     console.log(`ID: ${t.id}`);
     console.log(`Status: ${statusSym} ${t.status}`);
@@ -138,7 +156,7 @@ taskCmd
     if (t.inlineSubtasks.length > 0) {
       console.log('\nSubtasks:');
       for (const s of t.inlineSubtasks) {
-        console.log(`  ${s.done ? '\u2713' : '\u25CB'} ${s.text}`);
+        console.log(`  ${s.done ? SYM_DONE : SYM_TODO} ${s.text}`);
       }
     }
     if (t.fileSubtaskIds.length > 0) {
