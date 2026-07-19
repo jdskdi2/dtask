@@ -3,9 +3,111 @@ version: alpha
 name: dtask-design-system
 description: |
   A dark, keyboard-driven terminal task manager built on Ink v7 + React 18, using
-  the Ayu Dark palette. Status is conveyed by a small shared symbol vocabulary
-  (○ ◐ ●) paired with color — never color alone. This document is the single
-  source of truth for tokens, status encoding, layout, and principles.
+  the Ayu Dark palette. Status is conveyed by a shared symbol vocabulary
+  (○ ◐ ●) paired with color — never color alone. Single source of truth for
+  tokens, status encoding, layout, and principles.
+
+colors:
+  primary: "#59C2FF"
+  onPrimary: "#0A0E14"
+  secondary: "#D2A6FF"
+  onSecondary: "#0A0E14"
+  accent: "#86B300"
+  onAccent: "#0A0E14"
+  warning: "#FFB454"
+  onWarning: "#0A0E14"
+  danger: "#F07178"
+  onDanger: "#0A0E14"
+  text: "#B3B1AD"
+  textMuted: "#62656A"
+  bg: "#0A0E14"
+  bgPanel: "#11151C"
+  border: "#2A2F3A"
+  selected: "#1B2632"
+  statusTodo: "#62656A"
+  statusInProgress: "#59C2FF"
+  statusDone: "#86B300"
+  helpBg: "#11151C"
+  searchBg: "#0A0E14"
+
+typography:
+  fontFamily: "Monospace (terminal-native; renders in the host emulator's mono face)"
+  tab:
+    weight: bold
+    role: "Active tab label and the [bracket] active-tab container"
+  body:
+    weight: normal
+    role: "Default readable text — titles, descriptions, tree rows"
+  title:
+    weight: bold
+    role: "Project / section headers, card titles"
+  key:
+    weight: bold
+    color: "{colors.primary}"
+    role: "Shortcut key labels inside [ ] (e.g. [Q], [S], [Esc])"
+  status:
+    weight: normal
+    color: "{colors.textMuted}"
+    role: "StatusBar keymap hints and metadata lines"
+  help:
+    weight: normal
+    role: "HelpModal key/action reference text"
+
+rounded:
+  none: 0px
+
+spacing:
+  xxs: 1
+  xs: 2
+  sm: 4
+  md: 8
+  lg: 16
+  column-2: 80
+  column-detail: 60
+
+components:
+  tab-bar:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    activeTextColor: "{colors.onPrimary}"
+    activeBackgroundColor: "{colors.primary}"
+    typography: "{typography.tab}"
+    height: 1
+  status-bar:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.textMuted}"
+    errorTextColor: "{colors.danger}"
+    borderColor: "{colors.border}"
+    typography: "{typography.status}"
+    height: 1
+  project-card:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    titleColor: "{colors.text}"
+    typography: "{typography.title}"
+  task-tree-item:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    selectedBackgroundColor: "{colors.selected}"
+    typography: "{typography.body}"
+  detail-panel:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.text}"
+    editBorderColor: "{colors.primary}"
+    typography: "{typography.body}"
+  help-modal:
+    backgroundColor: "{colors.helpBg}"
+    textColor: "{colors.text}"
+    keyColor: "{colors.primary}"
+    typography: "{typography.help}"
+  tag-badge:
+    textColor: "{colors.textMuted}"
+    typography: "{typography.body}"
+  search-input:
+    backgroundColor: "{colors.searchBg}"
+    textColor: "{colors.textMuted}"
+    highlightBackgroundColor: "{colors.selected}"
+    typography: "{typography.status}"
 ---
 
 ## 1. Overview
@@ -16,35 +118,52 @@ from color, bold weight, whitespace, and a shared symbol vocabulary. The
 interface is a strict three-band stack (TabBar / Content / StatusBar); the only
 overlay is the Help modal, which replaces the content area.
 
-## 2. Palette (single source of truth for color)
+The system is keyboard-only. There is no mouse, no hover, and no animation —
+every re-render is instant. Depth is expressed through flat color blocks
+(`{colors.bg}` canvas vs `{colors.bgPanel}` panels vs `{colors.selected}` focus
+inversion), never through shadows or gradients.
 
-All 21 tokens. Components must reference `{colors.*}` only — never hardcode a hex.
+## 2. Colors
 
-| token | hex | role |
-|-------|-----|------|
-| primary | `#59C2FF` | focus, active tab, shortcut keys |
-| on-primary | `#0A0E14` | text on primary fill |
-| secondary | `#D2A6FF` | non-critical accent (reserved) |
-| on-secondary | `#0A0E14` | text on secondary fill |
-| accent | `#86B300` | success / completed |
-| on-accent | `#0A0E14` | text on accent fill |
-| warning | `#FFB454` | caution |
-| on-warning | `#0A0E14` | text on warning fill |
-| danger | `#F07178` | delete confirm, errors |
-| on-danger | `#0A0E14` | text on danger fill |
-| text | `#B3B1AD` | primary readable text |
-| text-muted | `#62656A` | secondary / metadata |
-| bg | `#0A0E14` | canvas background |
-| bg-panel | `#11151C` | contained panel surface |
-| border | `#2A2F3A` | structural lines |
-| selected | `#1B2632` | focused item background |
-| status-todo | `#62656A` | incomplete state |
-| status-in-progress | `#59C2FF` | active state |
-| status-done | `#86B300` | completed state |
-| help-bg | `#11151C` | help overlay surface |
-| search-bg | `#0A0E14` | search prompt surface |
+> Source of truth: `src/tui/theme.ts`. Components must reference `{colors.*}`
+> only — never hardcode a hex. All 21 tokens are listed in the front matter.
 
-## 3. Status Encoding (single source of truth for shape + color)
+### Brand & Accent
+- **Primary** (`{colors.primary}` — `#59C2FF`): focus ring, active tab fill, shortcut-key labels, edit-mode border. The single brightest signal in the UI and the required `primary` token for the design system.
+- **Secondary** (`{colors.secondary}` — `#D2A6FF`): reserved non-critical accent. **Currently unreferenced by any component** — documented here as a reserved extension point; intentional `orphaned-tokens` lint state, not an error.
+- **Accent** (`{colors.accent}` — `#86B300`): success / completed-state color, also the `statusDone` phase color.
+- **Warning** (`{colors.warning}` — `#FFB454`): caution signals.
+- **Danger** (`{colors.danger}` — `#F07178`): delete confirmation, error messages in the StatusBar.
+
+Each of the above carries an `on*` pair (`{colors.onPrimary}`, `{colors.onSecondary}`, `{colors.onAccent}`, `{colors.onWarning}`, `{colors.onDanger}`) set to the near-black canvas (`#0A0E14`) for text placed on a filled background.
+
+### Surface
+- **Canvas** (`{colors.bg}` — `#0A0E14`): the terminal background; every screen floor.
+- **Panel** (`{colors.bgPanel}` — `#11151C`): contained panel surface (Help overlay, secondary regions). One step above canvas.
+- **Border** (`{colors.border}` — `#2A2F3A`): structural lines — the StatusBar rule, panel edges.
+- **Selected** (`{colors.selected}` — `#1B2632`): focused-item background. The system's only "elevation" cue — a flat color inversion, no shadow.
+- **Help Background** (`{colors.helpBg}` — `#11151C`): HelpModal surface (equals `{colors.bgPanel}`).
+- **Search Background** (`{colors.searchBg}` — `#0A0E14`): search-prompt surface (equals `{colors.bg}`).
+
+### Text
+- **Text** (`{colors.text}` — `#B3B1AD`): primary readable text — titles, descriptions, tree rows.
+- **Text Muted** (`{colors.textMuted}` — `#62656A`): secondary / metadata — StatusBar hints, tags, footer-adjacent lines.
+- **On Primary / On Accent / etc.** (`{colors.onPrimary}` `#0A0E14`): text rendered on a filled (primary/accent/warning/danger) background.
+
+### Semantic & Status
+- **Status Todo** (`{colors.statusTodo}` — `#62656A`): the `todo` phase color (equals `{colors.textMuted}`).
+- **Status In-Progress** (`{colors.statusInProgress}` — `#59C2FF`): the `progress` phase color (equals `{colors.primary}`).
+- **Status Done** (`{colors.statusDone}` — `#86B300`): the `done` phase color (equals `{colors.accent}`).
+
+The three status colors are intentionally aliases of the brand/accent/muted tokens so that status reading is consistent with the rest of the UI.
+
+> **Contrast note (WCAG AA):** the default text-on-canvas pair
+> `{colors.text}` `#B3B1AD` on `{colors.bg}` `#0A0E14` clears the 4.5:1 minimum.
+> Muted text (`{colors.textMuted}` on `{colors.bg}`) is used only for non-essential
+> metadata and stays above 3:1 for large/secondary text. Never place body text in
+> a color below these thresholds.
+
+## 3. Status Encoding
 
 Tasks, Milestones, and Risks all encode state through the **same three-phase
 vocabulary**. Shape (`phaseSym`) and color (`phaseColor`) derive from one phase
@@ -53,37 +172,37 @@ across Dashboard and Explorer.
 
 | phase | symbol | color token | Task | Milestone | Risk |
 |-------|--------|-------------|------|-----------|------|
-| todo | `○` | `status-todo` | todo | future | open |
-| progress | `◐` | `status-in-progress` | in-progress | active | progress |
-| done | `●` | `status-done` | done | done | closed |
+| todo | `○` | `statusTodo` | todo | future | open |
+| progress | `◐` | `statusInProgress` | in-progress | active | progress |
+| done | `●` | `statusDone` | done | done | closed |
 
 Symbols: `○` (open) `◐` (in progress) `●` (done) `▼` (expanded) `▶` (collapsed).
-Do not introduce new symbols without updating this table.
+Do not introduce new symbols without updating this table. Status is **never
+color alone** — every state shows its symbol first, then the color.
 
-## 4. Components
+## 4. Typography
 
-Each component references the tokens (§2) and the status encoding (§3); it never
-redefines symbols or colors.
+### Font Family
+The terminal renders in the host emulator's native monospace face — there is no
+web font and no font loading. Every text role uses the same mono family; hierarchy
+is carried by **weight** (normal vs bold) and **color**, not by typeface. Token
+roles are defined in the front-matter `typography:` block.
 
-- **TabBar** (top, 1 line): inactive `{text}`, active `[bracket]` with
-  `{primary}` bg / `{on-primary}` text. Right cluster: `[?] Help` `[Q] Quit`.
-- **StatusBar** (bottom, 1 line): keymap hints in `{text-muted}`, separated from
-  content by a `{border}` line. Three states: Normal, Search (`search> ` prompt),
-  Error (message in `{danger}`).
-- **ProjectCard / ProjectDetail**: shows title, milestone list, risk list, task
-  list. Milestones/Risks/Tasks use the §3 symbols with their phase colors.
-  Milestone format: `{symbol} YYYY-MM-DD: Title`. Risk format:
-  `{symbol} Severity: description`.
-- **TaskTreeItem**: one row per tree node, `{text}` text, `{selected}` bg when
-  focused. Symbol prefix from §3.
-- **DetailPanel**: right panel for a selected task. Subtasks use the §3 symbols.
-  Edit mode (`e`): bg → `{bg}`, left border → `{primary}`; fields become
-  `{text-input}`; save row `[S] Save [Esc] Cancel`.
-- **HelpModal**: full content-area overlay (`?`). Keys in `{primary}`, actions
-  in `{text}`.
-- **TagBadge**: `[tag]` inline text in `{text-muted}`, no background.
-- **SearchInput / SearchOverlay**: `search> ` prompt in `{text-muted}`; matched
-  items highlighted with `{selected}` bg; projects use `○`, tasks use §3 symbol.
+### Hierarchy
+
+| Token | Weight | Color | Use |
+|---|---|---|---|
+| `{typography.tab}` | bold | active = `{colors.onPrimary}` on `{colors.primary}` | Active tab label |
+| `{typography.title}` | bold | `{colors.text}` | Project / section headers, card titles |
+| `{typography.body}` | normal | `{colors.text}` | Default readable text, tree rows, descriptions |
+| `{typography.key}` | bold | `{colors.primary}` | Shortcut key labels inside `[ ]` |
+| `{typography.status}` | normal | `{colors.textMuted}` | StatusBar keymap hints, search prompt |
+| `{typography.help}` | normal | `{colors.text}` (keys in `{colors.primary}`) | HelpModal reference text |
+
+### Principles
+- Weight and color are the only levers — no italic, no size scaling beyond what the terminal cell permits.
+- Shortcut keys are always wrapped in `[ ]` and set in `{typography.key}` (bold, primary color) so they read as affordances.
+- Status/metadata lines stay in `{colors.textMuted}` to recede behind primary content.
 
 ## 5. Layout
 
@@ -99,31 +218,133 @@ Strict three-band vertical stack; never broken:
 
 - **Dashboard**: optional two columns — project cards (left) + task sections
   (right: In Progress / Upcoming / Done This Week). Collapses to one column
-  below 80 columns.
+  below `{spacing.column-2}` (80 columns).
 - **Explorer**: two columns — project tree (left) + detail panel (right). Below
-  60 columns the detail panel stacks under the tree.
+  `{spacing.column-detail}` (60 columns) the detail panel stacks under the tree.
 
-Example (symbols follow §3):
+### Spacing System
+- **Base unit**: 1 terminal row / 1 column. Scales: `{spacing.xxs}` 1 · `{spacing.xs}` 2 · `{spacing.sm}` 4 · `{spacing.md}` 8 · `{spacing.lg}` 16.
+- **Layout breakpoints**: `{spacing.column-2}` 80 cols (Dashboard 2-col) · `{spacing.column-detail}` 60 cols (Explorer detail-panel stack).
 
-```
-┌─ ProjectCards ──────┐ ┌─ Task Sections ───────────────────┐
-│ ▼ Web Project       │ │ In Progress (2)                   │
-│ ● 07/15 기획        │ │ ◐ 홈페이지 [feature]             │
-│ ◐ 07/30 알파        │ │ ◐ 로그인 [bugfix]                │
-│ ○ 08/15 베타        │ │ Upcoming (3)                     │
-│ ▼ Mobile App        │ │ ○ API 문서 [docs]                │
-│ ◐ 08/01 프로토타입  │ │ Done This Week                    │
-│ ○ 08/20 출시        │ │ ● 푸터 [feature]                 │
-└─────────────────────┘ └──────────────────────────────────┘
-```
+## 6. Elevation & Depth
 
-## 6. Principles
+| Level | Treatment | Use |
+|---|---|---|
+| 0 — Flat canvas | `{colors.bg}` fill, no border | Default screen floor, body content |
+| 1 — Panel | `{colors.bgPanel}` fill | HelpModal, contained secondary regions |
+| 2 — Selected inversion | `{colors.selected}` fill | Focused tree row / list item |
+| Border rule | 1px-equivalent `{colors.border}` line | StatusBar top rule, panel edges |
 
-- Use `{primary}` for focus/active/shortcut keys.
+There are **no drop shadows, gradients, or blur** in the system — terminals cannot
+render them. Depth is purely the contrast between `{colors.bg}`, `{colors.bgPanel}`,
+and `{colors.selected}`. The selected background is the system's only "lifted"
+treatment.
+
+## 7. Shapes
+
+### Border Radius Scale
+
+| Token | Value | Use |
+|---|---|---|
+| `{rounded.none}` | 0px | Everything. Terminals have no rounding. |
+
+The radius vocabulary is a single value: `0px`. There are no pills, cards-with-
+corners, or rounded avatars — every element is a rectangular block of text.
+
+## 8. Components
+
+Each component references the tokens (§2) and the status encoding (§3); it never
+redefines symbols or colors. Named entries mirror the front-matter `components:`
+block. Examples are shown inline as code within each component's description.
+
+- **TabBar** (`tab-bar`): top, 1 line. Inactive items in `{colors.text}`; active
+  item rendered as `[bracket]` with `{colors.primary}` background and
+  `{colors.onPrimary}` text. Right cluster: `[?] Help` `[Q] Quit`. Example active
+  state: `[Dashboard]` (when focused) next to `Explorer`.
+- **StatusBar** (`status-bar`): bottom, 1 line, separated from content by a
+  `{colors.border}` rule. Three states: Normal (keymap hints in
+  `{colors.textMuted}`, e.g. `Tab:Switch  ↑↓/jk:Navigate  Space:Status  Enter:Open`),
+  Search (`search> ` prompt), Error (message in `{colors.danger}`, e.g.
+  `ERROR: file not found`).
+- **ProjectCard / ProjectDetail** (`project-card`): title, milestone list, risk
+  list, task list. Milestones/Risks/Tasks use the §3 symbols with their phase
+  colors. Milestone format: `{symbol} YYYY-MM-DD: Title`. Risk format:
+  `{symbol} Severity: description`. Example rows:
+  `▼ Web Project` · `● 07-15 기획` · `◐ 07-30 알파` · `○ 08-15 베타` ·
+  `▼ Mobile App` · `◐ 08-01 프로토타입` · `○ 08-20 출시`.
+- **TaskTreeItem** (`task-tree-item`): one row per tree node, `{colors.text}` text,
+  `{colors.selected}` background when focused. Symbol prefix from §3. Example:
+  `▶ Features` (collapsed) vs `▼ Features` (expanded), focused row gets
+  `{colors.selected}` background.
+- **DetailPanel** (`detail-panel`): right panel for a selected task. Subtasks use
+  the §3 symbols. Edit mode (`e`): background → `{colors.bg}`, left border →
+  `{colors.primary}`; fields become editable; save row `[S] Save [Esc] Cancel`.
+- **HelpModal** (`help-modal`): full content-area overlay (`?`). Keys in
+  `{colors.primary}`, actions in `{colors.text}`. Example row:
+  `[Q] Quit   [?] Help   / Search`.
+- **TagBadge** (`tag-badge`): `[tag]` inline text in `{colors.textMuted}`, no background. Example: `[feature]` `[bugfix]` `[docs]`.
+- **SearchInput / SearchOverlay** (`search-input`): `search> ` prompt in
+  `{colors.textMuted}`; matched items highlighted with `{colors.selected}`
+  background; projects use `○`, tasks use §3 symbol. Example: `search> api` with
+  matched `○ API 문서 [docs]` row highlighted.
+
+## 9. Do's and Don'ts
+
+### Do
+- Reference `{colors.*}` tokens only — never hardcode a hex in components or docs.
+- Use `{colors.primary}` for focus, active tab, and shortcut-key labels.
 - Pair every status with its §3 symbol — never color alone.
-- Reference `{colors.*}` only; never hardcode a hex in components.
-- Keep the three-band layout; no floating/overlapping UI beyond Help modal.
-- Instant re-renders only — no animation.
-- Keyboard-only; no mouse/hover.
-- `{danger}` is reserved for destructive actions and errors.
-- Symbols are a closed vocabulary — extend §3, don't add ad hoc glyphs.
+- Keep the three-band layout; no floating/overlapping UI beyond the Help modal.
+- Use `{colors.selected}` as the only "elevation" cue (flat focus inversion).
+- Reserve `{colors.danger}` for destructive actions and errors.
+- Collapse Dashboard to one column below 80 cols and stack Explorer's detail panel below 60 cols.
+
+### Don't
+- Don't introduce drop shadows, gradients, blur, or rounded corners — the terminal can't render them.
+- Don't add new status symbols outside the §3 table.
+- Don't use color as the sole status signal — always pair with the `○ ◐ ●` glyph.
+- Don't add hover or animation states; re-renders are instant and keyboard-only.
+- Don't repurpose `{colors.secondary}` without documenting the new usage here.
+- Don't break the three-band stack or overlay anything except the Help modal.
+
+## 10. Responsive Behavior
+
+### Breakpoints (by terminal width)
+
+| Name | Width | Key Changes |
+|---|---|---|
+| wide | ≥ 80 cols | Dashboard 2-column; Explorer tree + detail side-by-side |
+| narrow-dashboard | < 80 cols | Dashboard collapses to single column |
+| narrow-explorer | < 60 cols | Explorer detail panel stacks under the tree |
+
+### Touch Targets
+Not applicable — dtask is keyboard-only. All interaction is via keybindings
+documented in the StatusBar and HelpModal; there are no mouse/touch affordances.
+
+### Collapsing Strategy
+- **Dashboard**: 2-up (project cards / task sections) → 1-up stack below 80 cols.
+- **Explorer**: tree + detail side-by-side → detail stacks beneath tree below 60 cols.
+- **TabBar / StatusBar**: always 1 line; they never wrap or collapse.
+- The three-band stack and the `{colors.border}` StatusBar rule hold at every width.
+
+### Image Behavior
+No raster images, icons, or logos. All visuals are text, box-drawing, and the
+`○ ◐ ● ▼ ▶` symbol vocabulary. Nothing scales by aspect ratio.
+
+## 11. Iteration Guide
+
+1. Focus on ONE component at a time. Pull its YAML entry under `components:` and verify every property resolves to a `{colors.*}` or `{typography.*}` token.
+2. Reference token names directly (`{colors.primary}`, `{typography.key}`, `{rounded.none}`) — do not paraphrase or inline hex.
+3. When adding a status, extend the §3 table first, then wire the symbol + color through the domain mapping.
+4. Keep the three-band layout intact; new surfaces live inside the Content band or as the Help modal overlay.
+5. Default text to `{typography.body}`; reach for `{typography.title}` for headers and `{typography.key}` for shortcut labels.
+6. Treat `{colors.selected}` as the only elevation cue — never add shadows.
+7. When introducing a new component, ask whether it can be expressed with the existing token set before adding new colors.
+
+## 12. Known Gaps
+
+- **No pixel-accurate typography**: terminals render the host's mono face; sizes/weights are relative, not absolute px. The `typography:` block documents roles, not measured metrics.
+- **`secondary` token unused**: `{colors.secondary}` is defined but has no current component usage; reserved for future non-critical accenting. This is an intentional `orphaned-tokens` lint state.
+- **No light mode**: the design system ships only the Ayu Dark palette.
+- **Status encoding is the only iconography**: the `○ ◐ ● ▼ ▶` glyphs are the entire visual language; richer iconography is out of scope for a terminal UI.
+- **Responsive behavior is width-driven only**: there is no height-based or device-based adaptation beyond the two column-breakpoint thresholds.
