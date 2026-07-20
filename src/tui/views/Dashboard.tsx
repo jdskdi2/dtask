@@ -88,6 +88,9 @@ export function Dashboard({ onError: _onError, store, onSelectProject }: Dashboa
         </Box>
       </Box>
 
+      {/* Gap between top and bottom rows — no vertical divider here */}
+      <Box height={2} />
+
       {/* Bottom row — flex ratio 7 (of 3:7) */}
       {/* Content of the bottom 2 panes is TBD — see requirements.md for the
           final task-section split. Temporarily showing Upcoming / Done. */}
