@@ -63,6 +63,13 @@ spacing:
   column-2: 80
   column-detail: 60
 
+ratios:
+  dashboardColumns: "4:6"
+  dashboardRows: "3:7"
+
+layout:
+  explorerSidebarWidth: 30
+
 components:
   header:
     backgroundColor: "{colors.bg}"
@@ -207,21 +214,38 @@ roles are defined in the front-matter `typography:` block.
 Strict three-band vertical stack; never broken:
 
 ```
-┌─ Header (1 line) ──────────────────────────────────┐
+┌──────────────────────────────────────────────────────┐
+│ Header (1 line)                                      │
+├──────────────────────────────────────────────────────│
+│ ...                                                  │
 │ Content (fills height, scrolls independently)        │
-├─ Footer (1 line) ──────────────────────────────────┤
+│ ...                                                  │
+├──────────────────────────────────────────────────────│
+│ Footer (1 line)                                      │ 
 └──────────────────────────────────────────────────────┘
 ```
 
-- **Dashboard**: two columns — project cards (left) + task sections
-  (right: In Progress / Upcoming / Done This Week). Collapses to one column
-  below `{spacing.column-2}` (80 columns).
-- **Explorer**: two columns — project tree (left) + detail panel (right). Below
-  `{spacing.column-detail}` (60 columns) the detail panel stacks under the tree.
+- **Dashboard**: 2×2 grid (4 panes: top 2 / bottom 2). Column flex ratio
+  `{ratios.dashboardColumns}` (left:right), row flex ratio
+  `{ratios.dashboardRows}` (top:bottom). Collapses to one column below
+  `{spacing.column-2}` (80 columns).
+- **Explorer**: flex layout — left region (hierarchy) has a fixed min-width of
+  `{layout.explorerSidebarWidth}` columns; right region (detail) uses `flexGrow`
+  to fill the remaining width. Below `{spacing.column-detail}` (60 columns) the
+  layout switches to a stacked column (detail under hierarchy). This is a
+  fixed-width + flex-grow hybrid, distinct from Dashboard's pure flex-ratio
+  split (`{ratios.dashboardColumns}`).
 
 ### Spacing System
 - **Base unit**: 1 terminal row / 1 column. Scales: `{spacing.xxs}` 1 · `{spacing.xs}` 2 · `{spacing.sm}` 4 · `{spacing.md}` 8 · `{spacing.lg}` 16.
 - **Layout breakpoints**: `{spacing.column-2}` 80 cols (Dashboard 2-col) · `{spacing.column-detail}` 60 cols (Explorer detail-panel stack).
+- **Flex ratios** (`{ratios.*}`): relative column/row proportions for the
+  Dashboard grid. Distinct from the fixed `{spacing.*}` gap tokens above — ratios
+  are flex proportions (e.g. `{ratios.dashboardColumns}` = left:right width split),
+  not absolute units.
+- **Fixed layout dimensions** (`{layout.*}`): absolute sizes such as
+  `{layout.explorerSidebarWidth}` (cols). Used where a region needs a minimum
+  fixed width before `flexGrow` takes over (Explorer hybrid layout).
 
 ## 6. Elevation & Depth
 
