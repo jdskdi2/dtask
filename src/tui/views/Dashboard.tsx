@@ -51,9 +51,14 @@ export function Dashboard({ onError: _onError, store, onSelectProject }: Dashboa
 
   // Vertical divider between left/right panes (no card borders).
   // Ink renders an empty Box with borderLeft as nothing, so draw a literal
-  // line character spanning the available height instead.
+  // line char per row. Each '│' on its own line keeps the divider a single
+  // column regardless of pane height.
   const Divider = () => (
-    <Text color={colors.border}>{'│'.repeat(Math.max(1, stdout.rows - 6))}</Text>
+    <Box flexDirection="column">
+      {Array.from({ length: Math.max(1, stdout.rows - 6) }).map((_, i) => (
+        <Text key={i} color={colors.border}>│</Text>
+      ))}
+    </Box>
   );
 
   return (
