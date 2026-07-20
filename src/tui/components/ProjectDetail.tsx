@@ -144,3 +144,46 @@ function buildContentLines(project: Project, opts: ContentOptions): ReactNode[] 
 
   return lines;
 }
+
+export function ProjectMilestonesRisks({ project }: { project: Project | null | undefined }) {
+  if (!project) {
+    return (
+      <Box flexDirection="column">
+        <Text color={colors.textMuted}>Select a project</Text>
+      </Box>
+    );
+  }
+
+  return (
+    <Box flexDirection="column">
+      <Text bold color={colors.textMuted}>Milestones ({project.milestones.length})</Text>
+      {project.milestones.length === 0 ? (
+        <Text color={colors.textMuted}>  No milestones</Text>
+      ) : (
+        project.milestones.map((m, i) => (
+          <Text key={i}>
+            <Text color={milestoneStatusColor(m.status)}>{milestoneSym(m.status)}</Text>
+            <Text color={colors.text}> {m.date.slice(0, 10)}: {m.title}</Text>
+          </Text>
+        ))
+      )}
+
+      <Box marginTop={1}>
+        <Text bold color={colors.textMuted}>Risks ({project.risks.length})</Text>
+      </Box>
+      {project.risks.length === 0 ? (
+        <Text color={colors.textMuted}>  No risks</Text>
+      ) : (
+        project.risks.map((r, i) => {
+          const sev = r.severity.charAt(0).toUpperCase() + r.severity.slice(1);
+          return (
+            <Text key={i}>
+              <Text color={riskStatusColor(r.status)}>{riskSym(r.status)}</Text>
+              <Text color={colors.text}> {sev}: {r.description}</Text>
+            </Text>
+          );
+        })
+      )}
+    </Box>
+  );
+}

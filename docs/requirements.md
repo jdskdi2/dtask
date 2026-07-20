@@ -367,26 +367,26 @@ open ──→ progress ──→ closed
 ### 5.4 Dashboard 뷰 구성
 
 Dashboard는 **프로젝트 개요 + 태스크 현황**을 한눈에 보여준다.
-width ≥ 80일 때 좌측은 프로젝트 영역, 우측은 태스크 영역의 2-col로 구성되며, < 80일 때는 1-col로 collapse된다.
+화면은 2×2 grid(위 2칸 / 아래 2칸)로 구성되며, 좌우 비율 4:6, 상하 비율 3:7이다.
+width ≥ 80일 때 2-col(좌우 나란히), < 80일 때 1-col로 collapse된다.
+각 칸은 사각 카드 테두리 없이, 좌우 칸 사이에 세로 구분선만 그린다.
 
-#### 좌측: 프로젝트 영역 (Project Cards)
+#### 위쪽 왼쪽: Project List
 
+- **ProjectList** — 프로젝트 이름 목록
+  - ↑↓: 선택 변경 → 우측 Milestones/Risk 즉시 갱신
+  - Enter: 해당 프로젝트의 Explorer 뷰로 이동
 
-- **ProjectList + ProjectDetail** (2-pane)
-  - 좌측: **ProjectList** — 프로젝트 이름 목록
-    - ↑↓: 선택 변경 → 우측 Detail 즉시 갱신
-    - Enter: 해당 프로젝트의 Explorer 뷰로 이동
-  - 우측: **ProjectDetail** — 선택된 프로젝트 상세
-    - Milestones: `○ 07-25 Catalog` 형태 (심볼 + 날짜 + 제목)
-    - Risks: `□ High: 결제 API 의존성` 형태 (심볼 + Severity + 설명)
+#### 위쪽 오른쪽: Project Milestones, Risk
 
-#### 우측: 태스크 영역 (Task Sections)
+- 선택된 프로젝트의 Milestones와 Risks 표시
+  - Milestones: `○ 07-25 Catalog` 형태 (심볼 + 날짜 + 제목)
+  - Risks: `□ High: 결제 API 의존성` 형태 (심볼 + Severity + 설명)
 
-- **InProgressSection**: status === 'in-progress'인 태스크
-  - 각 행: 심볼 + 제목 + 태그
-  - Space: 상태 순환
-- **UpcomingSection**: status === 'todo'인 태스크
-- **DoneSection**: status === 'done'인 태스크 (기간별 분류: This Week / Last Week)
+#### 아래쪽 2칸: Task Sections
+
+- 아래 2칸에 배치할 태스크 섹션(In Progress / Upcoming / Done 등)의 구성과 칸별 분배는
+  추후 요구사항에서 확정한다. (현재 구현은 임시로 Upcoming / Done This Week를 표시 중)
 
 ### 5.5 Explorer 뷰 구성
 
