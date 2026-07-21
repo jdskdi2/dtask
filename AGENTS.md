@@ -53,12 +53,16 @@ npx tsx src/cli/index.ts   # 직접 실행
 ## Documents
 
 1. Requirement: docs/requirements.md
-   - 신규 기능의 추가, 기존 기능의 변경, UI의 변경 시 요구사항 문서를 먼저 읽고 수정 계획을 수립한다.
    - Requirement 문서는 AI 임의로 추가, 수정, 삭제하지 않는다.
    - Requirement 문서의 추가, 수정, 삭제가 필요한 경우 사용자에게 명확한 이유와 변경 방향을 제시하고 승인을 받은 후 적용해야한다.
 2. ADR: docs/adr/**
    - Architecture Decision 관련 변경 시 ADR 문서를 먼저 추가한다.
-3. Design: docs/DESIGN.md
+3. Design: DESIGN.md
+
+## Workflow
+1. 기능의 추가, 수정, 삭제 시 Requirement 문서를 먼저 업데이트 후 코드를 수정 한다. 
+2. 디자인의 변경 시 DESIGN.md 문서를 먼저 업데이트 후 디자인 변경을 한다.
+3. Architecture Decision 관련 변경 시 ADR 문서를 먼저 생성하거나 업데이트 후 코드를 수정한다.
 
 ## 설계 결정 (변경 전 반드시 숙지)
 

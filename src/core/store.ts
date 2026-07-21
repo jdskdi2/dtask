@@ -133,6 +133,8 @@ function createStore(initial: StoreData) {
         title,
         description: description || '',
         status: 'todo',
+        dueDate: undefined,
+        completedAt: undefined,
         inlineSubtasks: [],
         fileSubtaskIds: [],
         project: projectId,
@@ -153,6 +155,7 @@ function createStore(initial: StoreData) {
       const t = data.tasks[id];
       if (!t) return;
       t.status = status;
+      t.completedAt = status === 'done' ? new Date().toISOString() : undefined;
       persistTask(id);
     },
 
@@ -163,6 +166,7 @@ function createStore(initial: StoreData) {
       const idx = cycle.indexOf(t.status);
       const next = cycle[(idx + 1) % 3] as TaskStatus;
       t.status = next;
+      t.completedAt = next === 'done' ? new Date().toISOString() : undefined;
       persistTask(id);
       return next;
     },

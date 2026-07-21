@@ -383,10 +383,32 @@ width ≥ 80일 때 2-col(좌우 나란히), < 80일 때 1-col로 collapse된다
   - Milestones: `○ 07-25 Catalog` 형태 (심볼 + 날짜 + 제목)
   - Risks: `□ High: 결제 API 의존성` 형태 (심볼 + Severity + 설명)
 
-#### 아래쪽 2칸: Task Sections
+#### 아래쪽 왼쪽: Today / This Week / Last Week
 
-- 아래 2칸에 배치할 태스크 섹션(In Progress / Upcoming / Done 등)의 구성과 칸별 분배는
-  추후 요구사항에서 확정한다. (현재 구현은 임시로 Upcoming / Done This Week를 표시 중)
+완료일(`completedAt`) 기준 주차 계산은 ISO 주(월요일 시작)를 사용한다.
+
+**Today**
+- 오늘 날짜 기준, `status === 'in-progress'`인 태스크
+- 오늘 `completedAt`이 찍힌 `done` 태스크
+
+**This Week**
+- 이번 주(월~일)에 `completedAt`이 속한 `done` 태스크
+- 이번 주 마감(`dueDate`)이 있거나 진행 중인 태스크
+
+**Last Week**
+- 지난 주(월~일)에 `completedAt`이 속한 `done` 태스크
+
+각 항목 포맷: `심볼 제목` (dueDate가 있으면 우측에 표시)
+
+#### 아래쪽 오른쪽: 전체 Task list (DueDate 정렬)
+
+- `status !== 'done'`인 전체 태스크 (`todo`, `in-progress`만)
+- 정렬 기준:
+  1. `dueDate`가 있는 태스크: `dueDate` 오름차순 (가까운 마감일 순)
+  2. `dueDate`가 없는 태스크: 뒤쪽에 배치
+- 완료된 태스크는 표시하지 않음
+- 각 항목 포맷: `심볼 제목 [dueDate]`
+- 제목: `Upcoming / In Progress (by DueDate)`
 
 ### 5.5 Explorer 뷰 구성
 

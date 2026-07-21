@@ -71,6 +71,52 @@ describe('Store', () => {
     expect(store.getTask(t.id)!.status).toBe('todo');
   });
 
+  it('sets completedAt when status becomes done via updateTaskStatus', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const t = store.createTask(p.id, 'Task');
+    expect(t.completedAt).toBeUndefined();
+
+    store.updateTaskStatus(t.id, 'done');
+    const updated = store.getTask(t.id)!;
+    expect(updated.completedAt).toBeDefined();
+    expect(updated.completedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+
+  it('clears completedAt when status changes from done', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const t = store.createTask(p.id, 'Task');
+    store.updateTaskStatus(t.id, 'done');
+    expect(store.getTask(t.id)!.completedAt).toBeDefined();
+
+    store.updateTaskStatus(t.id, 'in-progress');
+    expect(store.getTask(t.id)!.completedAt).toBeUndefined();
+  });
+
+  it('sets completedAt when cycle reaches done', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const t = store.createTask(p.id, 'Task');
+    store.cycleTaskStatus(t.id); // todo -> in-progress
+    expect(store.getTask(t.id)!.completedAt).toBeUndefined();
+
+    store.cycleTaskStatus(t.id); // in-progress -> done
+    expect(store.getTask(t.id)!.completedAt).toBeDefined();
+  });
+
+  it('clears completedAt when cycle leaves done', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const t = store.createTask(p.id, 'Task');
+    store.cycleTaskStatus(t.id); // todo -> in-progress
+    store.cycleTaskStatus(t.id); // in-progress -> done
+    expect(store.getTask(t.id)!.completedAt).toBeDefined();
+
+    store.cycleTaskStatus(t.id); // done -> todo
+    expect(store.getTask(t.id)!.completedAt).toBeUndefined();
+  });
+
   it('deletes a task', () => {
     const store = getStore();
     const p = store.createProject('P', '');

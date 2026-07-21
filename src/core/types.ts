@@ -53,6 +53,8 @@ export interface Task {
   status: TaskStatus;
   parent?: string;
   project?: string;
+  dueDate?: string;
+  completedAt?: string;
   inlineSubtasks: InlineSubtask[];
   fileSubtaskIds: string[];
 }

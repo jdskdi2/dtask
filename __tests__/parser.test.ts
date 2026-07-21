@@ -147,4 +147,47 @@ describe('serializeTask', () => {
     const serialized = serializeTask(task);
     expect(serialized).not.toContain('project:');
   });
+
+  it('parses dueDate from frontmatter', () => {
+    const content = SAMPLE_TASK.replace('---', '---\ndueDate: 2026-08-01');
+    const result = parseTask(content, 'task-test-1');
+    expect(result.task!.dueDate).toBe('2026-08-01');
+  });
+
+  it('parses completedAt from frontmatter', () => {
+    const content = SAMPLE_TASK.replace('---', '---\ncompletedAt: 2026-07-10T14:00:00.000Z');
+    const result = parseTask(content, 'task-test-1');
+    expect(result.task!.completedAt).toBe('2026-07-10T14:00:00.000Z');
+  });
+
+  it('serializes dueDate in frontmatter', () => {
+    const task = parseTask(SAMPLE_TASK, 'task-test-1').task!;
+    task.dueDate = '2026-08-15';
+    const serialized = serializeTask(task);
+    expect(serialized).toContain('dueDate: 2026-08-15');
+  });
+
+  it('serializes completedAt in frontmatter', () => {
+    const task = parseTask(SAMPLE_TASK, 'task-test-1').task!;
+    task.completedAt = '2026-07-10T14:00:00.000Z';
+    const serialized = serializeTask(task);
+    expect(serialized).toContain('completedAt: 2026-07-10T14:00:00.000Z');
+  });
+
+  it('omits dueDate and completedAt when undefined', () => {
+    const task = parseTask(SAMPLE_TASK, 'task-test-1').task!;
+    const serialized = serializeTask(task);
+    expect(serialized).not.toContain('dueDate:');
+    expect(serialized).not.toContain('completedAt:');
+  });
+
+  it('round-trips dueDate and completedAt', () => {
+    const task = parseTask(SAMPLE_TASK, 'task-test-1').task!;
+    task.dueDate = '2026-09-01';
+    task.completedAt = '2026-09-01T10:00:00.000Z';
+    const serialized = serializeTask(task);
+    const reparsed = parseTask(serialized, 'task-test-1');
+    expect(reparsed.task!.dueDate).toBe('2026-09-01');
+    expect(reparsed.task!.completedAt).toBe('2026-09-01T10:00:00.000Z');
+  });
 });
