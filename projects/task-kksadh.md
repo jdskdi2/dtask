@@ -1,8 +1,8 @@
 ---
 id: task-kksadh
 created: 2026-07-09
-modified: 2026-07-09
-status: in-progress
+modified: 2026-07-21
+status: todo
 tags: [task]
 project: proj-3466nr
 ---

@@ -1,8 +1,8 @@
 ---
 id: task-7i2j4u
 created: 2026-07-09
-modified: 2026-07-09
-status: done
+modified: 2026-07-21
+status: in-progress
 tags: [task]
 project: proj-3466nr
 ---
