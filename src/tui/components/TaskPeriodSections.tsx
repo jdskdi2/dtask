@@ -1,7 +1,6 @@
 import { Box, Text } from 'ink';
 import type { Task } from '../../core/types.ts';
-import { taskStatusSym } from '../utils/dashboardFormat.ts';
-import { colors, statusColor } from '../theme.ts';
+import { colors, statusColor, statusSym as taskStatusSym } from '../theme.ts';
 import { isToday, isThisWeek, isLastWeek } from '../../core/dateUtils.ts';
 
 interface TaskPeriodSectionsProps {

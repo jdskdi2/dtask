@@ -1,8 +1,7 @@
 import { Box, Text } from 'ink';
 import type { Task } from '../../core/types.ts';
 import type { Store } from '../../core/store.ts';
-import { colors, statusColor as taskStatusColor } from '../theme.ts';
-import { taskStatusSym } from '../utils/dashboardFormat.ts';
+import { colors, statusColor as taskStatusColor, statusSym as taskStatusSym } from '../theme.ts';
 
 interface DetailPanelProps {
   task: Task;

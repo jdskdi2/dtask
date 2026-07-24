@@ -1,7 +1,6 @@
 import { Text } from 'ink';
 import type { Task } from '../../core/types.ts';
-import { colors, statusColor as taskStatusColor } from '../theme.ts';
-import { taskStatusSym } from '../utils/dashboardFormat.ts';
+import { colors, statusColor as taskStatusColor, statusSym as taskStatusSym } from '../theme.ts';
 
 interface TaskTreeItemProps {
   task: Task;

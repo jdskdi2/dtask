@@ -50,14 +50,32 @@ export function phaseColor(phase: StatusPhase): string {
   return colors.statusTodo;
 }
 
+export function phaseSym(phase: StatusPhase): string {
+  if (phase === "done") return '\u25CF';
+  if (phase === "progress") return '\u25D0';
+  return '\u25CB';
+}
+
 export function statusColor(status: TaskStatus): string {
   return phaseColor(TASK_PHASE[status]);
+}
+
+export function statusSym(status: TaskStatus): string {
+  return phaseSym(TASK_PHASE[status]);
 }
 
 export function milestoneStatusColor(status: MilestoneStatus): string {
   return phaseColor(MILESTONE_PHASE[status]);
 }
 
+export function milestoneStatusSym(status: MilestoneStatus): string {
+  return phaseSym(MILESTONE_PHASE[status]);
+}
+
 export function riskStatusColor(status: RiskStatus): string {
   return phaseColor(RISK_PHASE[status]);
+}
+
+export function riskStatusSym(status: RiskStatus): string {
+  return phaseSym(RISK_PHASE[status]);
 }

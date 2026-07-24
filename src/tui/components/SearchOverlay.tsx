@@ -1,8 +1,7 @@
 import { Box, Text } from 'ink';
 import type { Project, Task } from '../../core/types.ts';
 import { fuzzyMatch } from '../utils/fuzzyMatch.ts';
-import { colors } from '../theme.ts';
-import { taskStatusSym } from '../utils/dashboardFormat.ts';
+import { colors, statusSym as taskStatusSym } from '../theme.ts';
 
 export interface SearchMatch {
   type: 'project' | 'task';

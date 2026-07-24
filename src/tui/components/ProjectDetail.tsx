@@ -1,8 +1,7 @@
 import { Box, Text } from 'ink';
 import type { ReactNode } from 'react';
 import type { Project, Task } from '../../core/types.ts';
-import { taskStatusSym, milestoneSym, riskSym } from '../utils/dashboardFormat.ts';
-import { colors, milestoneStatusColor, riskStatusColor } from '../theme.ts';
+import { colors, statusSym, milestoneStatusSym, riskStatusSym, milestoneStatusColor, riskStatusColor } from '../theme.ts';
 
 interface ProjectDetailProps {
   project: Project | null;
@@ -94,7 +93,7 @@ function buildContentLines(project: Project, opts: ContentOptions): ReactNode[] 
     for (const m of project.milestones) {
       lines.push(
         <Text key={key++}>
-          <Text color={milestoneStatusColor(m.status)}>{milestoneSym(m.status)}</Text>
+          <Text color={milestoneStatusColor(m.status)}>{milestoneStatusSym(m.status)}</Text>
           <Text color={colors.text}> {m.date.slice(5)} {m.title}</Text>
         </Text>,
       );
@@ -115,7 +114,7 @@ function buildContentLines(project: Project, opts: ContentOptions): ReactNode[] 
       const sev = r.severity.charAt(0).toUpperCase() + r.severity.slice(1);
       lines.push(
         <Text key={key++}>
-          <Text color={riskStatusColor(r.status)}>{riskSym(r.status)}</Text>
+          <Text color={riskStatusColor(r.status)}>{riskStatusSym(r.status)}</Text>
           <Text color={colors.text}> {sev}: {r.description}</Text>
         </Text>,
       );
@@ -135,7 +134,7 @@ function buildContentLines(project: Project, opts: ContentOptions): ReactNode[] 
       for (const t of opts.tasks) {
         lines.push(
           <Text key={key++} color={colors.text}>
-            {'  '}{taskStatusSym(t.status)} {t.title}
+            {'  '}{statusSym(t.status)} {t.title}
           </Text>,
         );
       }
@@ -162,7 +161,7 @@ export function ProjectMilestonesRisks({ project }: { project: Project | null | 
       ) : (
         project.milestones.map((m, i) => (
           <Text key={i}>
-            <Text color={milestoneStatusColor(m.status)}>{milestoneSym(m.status)}</Text>
+            <Text color={milestoneStatusColor(m.status)}>{milestoneStatusSym(m.status)}</Text>
             <Text color={colors.text}> {m.date.slice(0, 10)}: {m.title}</Text>
           </Text>
         ))
@@ -178,7 +177,7 @@ export function ProjectMilestonesRisks({ project }: { project: Project | null | 
           const sev = r.severity.charAt(0).toUpperCase() + r.severity.slice(1);
           return (
             <Text key={i}>
-              <Text color={riskStatusColor(r.status)}>{riskSym(r.status)}</Text>
+              <Text color={riskStatusColor(r.status)}>{riskStatusSym(r.status)}</Text>
               <Text color={colors.text}> {sev}: {r.description}</Text>
             </Text>
           );
