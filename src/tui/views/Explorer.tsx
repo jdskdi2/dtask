@@ -54,22 +54,6 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
     onTargetHandled?.();
   }, [target]);
 
-  useEffect(() => {
-    const projs = store.getProjects();
-    const items: FlatItem[] = [];
-    for (const p of projs) {
-      items.push({ type: 'project', id: p.id, depth: 0 });
-      if (expanded.has(p.id)) {
-        for (const t of store.getTasks(p.id)) {
-          items.push({ type: 'task', id: t.id, depth: 1, parentId: p.id });
-        }
-      }
-    }
-    const item = items[focusIdx];
-    if (item?.type === 'project') setSelectedTask(undefined);
-    setDetailScroll(0);
-  }, [focusIdx, expanded, store]);
-
   const projects = store.getProjects();
 
   const flatItems: FlatItem[] = [];
@@ -82,6 +66,12 @@ export function Explorer({ onError: _onError, store, target, onTargetHandled }: 
       }
     }
   }
+
+  useEffect(() => {
+    const item = flatItems[focusIdx];
+    if (item?.type === 'project') setSelectedTask(undefined);
+    setDetailScroll(0);
+  }, [focusIdx, expanded]);
 
   const toggleExpand = (id: string) => {
     setExpanded(prev => {
