@@ -41,6 +41,8 @@ export interface Project {
   milestoneChanges: MilestoneChange[];
   risks: Risk[];
   taskIds: string[];
+  github?: string;
+  localDir?: string;
 }
 
 export interface Task {

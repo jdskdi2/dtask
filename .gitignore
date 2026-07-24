@@ -5,3 +5,5 @@ dist/
 .DS_Store
 Thumbs.db
 __tests__/testprojects/
+out.raw
+.opencode/

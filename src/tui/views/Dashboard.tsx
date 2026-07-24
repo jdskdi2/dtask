@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Box, Text, useInput, useStdout } from 'ink';
+import type { ReactElement } from 'react';
 import type { TaskStatus } from '../../core/types.ts';
 import type { Store } from '../../core/store.ts';
 import { ProjectMilestonesRisks } from '../components/ProjectDetail.tsx';
 import { TaskPeriodSections } from '../components/TaskPeriodSections.tsx';
 import { TaskPriorityList } from '../components/TaskPriorityList.tsx';
+import { GitHubStats } from '../components/GitHubStats.tsx';
 import { colors } from '../theme.ts';
+import { calcTabSlice } from '../../core/tabLayout.ts';
 
 interface DashboardProps {
   onError: (msg: string) => void;
@@ -15,26 +18,46 @@ interface DashboardProps {
 
 export function Dashboard({ onError: _onError, store, onSelectProject }: DashboardProps) {
   const [focusIdx, setFocusIdx] = useState(0);
+  const [tabOffset, setTabOffset] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
   const { stdout } = useStdout();
 
   const projects = store.getProjects();
   const allTasks = store.getTasks();
 
   const cycle: TaskStatus[] = ['todo', 'in-progress', 'done'];
-
   const selectedProject = projects.length > 0 ? projects[Math.min(focusIdx, projects.length - 1)] : null;
 
+  const twoCol = stdout.columns >= 72;
+
+  const projectTasks = selectedProject ? allTasks.filter(t => t.project === selectedProject.id) : [];
+  const doneCount = projectTasks.filter(t => t.status === 'done').length;
+
   useInput((_input: string, key) => {
-    if (key.downArrow || _input === 'j') {
-      setFocusIdx(i => Math.min(i + 1, Math.max(0, projects.length - 1)));
-    } else if (key.upArrow || _input === 'k') {
-      setFocusIdx(i => Math.max(i - 1, 0));
-    } else if (key.return) {
-      const p = projects[focusIdx];
-      if (p && onSelectProject) {
-        onSelectProject(p.id);
+    if (key.leftArrow || _input === 'h') {
+      if (focusIdx > 0) {
+        const nf = focusIdx - 1;
+        setFocusIdx(nf);
+        if (nf < tabOffset) setTabOffset(nf);
       }
-    } else if (_input === ' ') {
+      return;
+    }
+    if (key.rightArrow || _input === 'l') {
+      if (focusIdx < projects.length - 1) {
+        const nf = focusIdx + 1;
+        setFocusIdx(nf);
+        const titles = projects.map(p => p.title);
+        const { lastIdx } = calcTabSlice(titles, tabOffset, stdout.columns);
+        if (nf > lastIdx) setTabOffset(tabOffset + 1);
+      }
+      return;
+    }
+    if (key.return) {
+      const p = projects[focusIdx];
+      if (p && onSelectProject) onSelectProject(p.id);
+      return;
+    }
+    if (_input === ' ') {
       const inProgress = allTasks.filter(t => t.status === 'in-progress');
       const t = inProgress[0];
       if (t) {
@@ -42,65 +65,93 @@ export function Dashboard({ onError: _onError, store, onSelectProject }: Dashboa
         const next: TaskStatus = idx >= 0 ? (cycle[(idx + 1) % 3] ?? 'todo') : 'todo';
         store.updateTaskStatus(t.id, next);
       }
+      return;
+    }
+    if (_input === 'r') {
+      store.refreshFromDisk();
+      setRefreshKey(k => k + 1);
+      return;
     }
   });
 
-  const twoCol = stdout.columns >= 80;
+  const Divider = () =>
+    twoCol ? (
+      <Box flexShrink={0}>
+        <Text color={colors.border}>│</Text>
+      </Box>
+    ) : null;
 
-  // Vertical divider between left/right panes (no card borders).
-  // Ink renders an empty Box with borderLeft as nothing, so draw a literal
-  // line char per row. Each '│' on its own line keeps the divider a single
-  // column regardless of pane height.
-  const Divider = () => (
-    <Box flexDirection="column">
-      {Array.from({ length: Math.max(1, stdout.rows - 6) }).map((_, i) => (
-        <Text key={i} color={colors.border}>│</Text>
-      ))}
+  function tabNodes(): ReactElement[] {
+    const titles = projects.map(p => p.title);
+    const { indices, lastIdx, labelLenLimit } = calcTabSlice(titles, tabOffset, stdout.columns);
+    const out: ReactElement[] = [];
+
+    if (tabOffset > 0) out.push(<Text key="<" color={colors.textMuted}>{' <'}</Text>);
+    indices.forEach((i) => {
+      const sel = i === focusIdx;
+      const label = projects[i].title.length > labelLenLimit
+        ? projects[i].title.slice(0, labelLenLimit - 1) + '\u2026'
+        : projects[i].title;
+      out.push(
+        <Text key={projects[i].id} backgroundColor={sel ? colors.selected : undefined}>
+          {label}{' '}
+        </Text>,
+      );
+    });
+    if (lastIdx + 1 < projects.length) out.push(<Text key=">" color={colors.textMuted}>{'>'}</Text>);
+    return out;
+  }
+
+  const info = selectedProject ? (
+    <Box flexDirection="column" paddingX={1}>
+      {selectedProject.github && (
+        <Box flexDirection="row">
+          <Text color={colors.textMuted}>  gh: {selectedProject.github}</Text>
+          <GitHubStats repo={selectedProject.github} refreshKey={refreshKey} />
+        </Box>
+      )}
+      {selectedProject.localDir && (
+        <Text color={colors.textMuted}>  {selectedProject.localDir}</Text>
+      )}
+      <Text color={colors.textMuted}>  tasks: {doneCount}/{projectTasks.length}</Text>
     </Box>
-  );
+  ) : null;
 
   return (
-    <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
-      {/* Top row — flex ratio 3 (of 3:7) */}
-      <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={3} flexBasis={0}>
-        {/* Top-Left: Project List — column ratio 4 (of 4:6) */}
-        <Box flexDirection="column" flexGrow={4} flexBasis={0} paddingX={1}>
-          <Text bold color={colors.textMuted}> Projects</Text>
-          {projects.length === 0 && <Text color={colors.textMuted}>  No projects</Text>}
-          {projects.map((p, i) => (
-            <Text
-              key={p.id}
-              backgroundColor={i === focusIdx ? colors.selected : undefined}
-              color={colors.text}
-            >
-              {' '}{p.title}
-            </Text>
-          ))}
-        </Box>
-
-        <Divider />
-
-        {/* Top-Right: Project Milestones + Risk — column ratio 6 (of 4:6) */}
-        <Box flexDirection="column" flexGrow={6} flexBasis={0} paddingX={1}>
-          <ProjectMilestonesRisks project={selectedProject} />
-        </Box>
+    <Box flexDirection="column" flexGrow={1}>
+      <Box paddingX={1}>
+        <Text bold color={colors.textMuted} wrap="truncate">Projects {tabNodes()}</Text>
       </Box>
 
-      {/* Gap between top and bottom rows — no vertical divider here */}
-      <Box height={2} />
+      <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
+        <Box flexDirection="column" flexGrow={3} flexBasis={0}>
+          <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={1}>
+            <Box flexDirection="column" flexGrow={twoCol ? 5 : undefined} flexBasis={twoCol ? 0 : undefined} paddingX={1}>
+              {projects.length === 0 && <Text color={colors.textMuted}>  No projects</Text>}
+              {info}
+            </Box>
 
-      {/* Bottom row — flex ratio 7 (of 3:7) */}
-      <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={7} flexBasis={0}>
-        {/* Bottom-Left: Today / This Week / Last Week — column ratio 4 (of 4:6) */}
-        <Box flexDirection="column" flexGrow={4} flexBasis={0} paddingX={1}>
-          <TaskPeriodSections tasks={allTasks} />
+            <Divider />
+
+            <Box flexDirection="column" flexGrow={twoCol ? 5 : undefined} flexBasis={twoCol ? 0 : undefined} paddingX={1}>
+              <ProjectMilestonesRisks project={selectedProject} />
+            </Box>
+          </Box>
         </Box>
 
-        <Divider />
+        <Box height={2} />
 
-        {/* Bottom-Right: Task list sorted by DueDate — column ratio 6 (of 4:6) */}
-        <Box flexDirection="column" flexGrow={6} flexBasis={0} paddingX={1}>
-          <TaskPriorityList tasks={allTasks} />
+        {/* Bottom section */}
+        <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={7} flexBasis={0}>
+          <Box flexDirection="column" flexGrow={twoCol ? 4 : undefined} flexBasis={twoCol ? 0 : undefined} paddingX={1}>
+            <TaskPeriodSections tasks={allTasks} />
+          </Box>
+
+          <Divider />
+
+          <Box flexDirection="column" flexGrow={twoCol ? 6 : undefined} flexBasis={twoCol ? 0 : undefined} paddingX={1}>
+            <TaskPriorityList tasks={allTasks} />
+          </Box>
         </Box>
       </Box>
     </Box>

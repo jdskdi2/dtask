@@ -10,6 +10,8 @@ const PARENT_RE = /^parent:\s*(.+)$/m;
 const PROJECT_RE = /^project:\s*(.+)$/m;
 const DUE_DATE_RE = /^dueDate:\s*(.+)$/m;
 const COMPLETED_AT_RE = /^completedAt:\s*(.+)$/m;
+const GITHUB_RE = /^github:\s*(.+)$/m;
+const LOCAL_DIR_RE = /^localDir:\s*(.+)$/m;
 const H1_RE = /^# (.+)$/m;
 const DESC_RE = /^## Description\n([\s\S]*?)(?=\n## |$)/m;
 const MILESTONE_RE_G = /^-\s*\[([ x>])\]\s*(\d{4}-\d{2}-\d{2}):\s*(.+)$/gm;
@@ -100,6 +102,9 @@ export function parseProject(content: string, fileId: string): ParseResult {
     taskIds.push(mm[1] || '');
   }
 
+  const github = extractField(fmBody, GITHUB_RE) || undefined;
+  const localDir = extractField(fmBody, LOCAL_DIR_RE) || undefined;
+
   const project: Project = {
     id,
     created,
@@ -111,6 +116,8 @@ export function parseProject(content: string, fileId: string): ParseResult {
     milestoneChanges,
     risks,
     taskIds,
+    github,
+    localDir,
   };
 
   return { project, errors };
@@ -188,6 +195,8 @@ export function serializeProject(p: Project): string {
   lines.push(`created: ${p.created}`);
   lines.push(`modified: ${p.modified}`);
   lines.push(`tags: [${p.tags.join(', ')}]`);
+  if (p.github) lines.push(`github: ${p.github}`);
+  if (p.localDir) lines.push(`localDir: ${p.localDir}`);
   lines.push('---');
   lines.push('');
   lines.push(`# ${p.title}`);

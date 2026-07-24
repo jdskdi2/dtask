@@ -64,7 +64,7 @@ spacing:
   column-detail: 60
 
 ratios:
-  dashboardColumns: "4:6"
+  dashboardColumns: "5:5"
   dashboardRows: "3:7"
 
 layout:
