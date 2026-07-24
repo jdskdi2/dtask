@@ -11,12 +11,11 @@ import { colors } from '../theme.ts';
 import { calcTabSlice } from '../../core/tabLayout.ts';
 
 interface DashboardProps {
-  onError: (msg: string) => void;
   store: Store;
   onSelectProject?: (projectId: string) => void;
 }
 
-export function Dashboard({ onError: _onError, store, onSelectProject }: DashboardProps) {
+export function Dashboard({ store, onSelectProject }: DashboardProps) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [tabOffset, setTabOffset] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -25,7 +24,6 @@ export function Dashboard({ onError: _onError, store, onSelectProject }: Dashboa
   const projects = store.getProjects();
   const allTasks = store.getTasks();
 
-  const cycle: TaskStatus[] = ['todo', 'in-progress', 'done'];
   const selectedProject = projects.length > 0 ? projects[Math.min(focusIdx, projects.length - 1)] : null;
 
   const twoCol = stdout.columns >= 72;
@@ -61,6 +59,7 @@ export function Dashboard({ onError: _onError, store, onSelectProject }: Dashboa
       const inProgress = allTasks.filter(t => t.status === 'in-progress');
       const t = inProgress[0];
       if (t) {
+        const cycle: TaskStatus[] = ['todo', 'in-progress', 'done'];
         const idx = cycle.indexOf(t.status);
         const next: TaskStatus = idx >= 0 ? (cycle[(idx + 1) % 3] ?? 'todo') : 'todo';
         store.updateTaskStatus(t.id, next);

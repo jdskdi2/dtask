@@ -8,7 +8,6 @@ import { ProjectDetail, countProjectDetailLines } from '../components/ProjectDet
 import { colors } from '../theme.ts';
 
 interface ExplorerProps {
-  onError: (msg: string) => void;
   store: Store;
   target?: { projectId: string; taskId?: string } | null;
   onTargetHandled?: () => void;
@@ -21,7 +20,7 @@ interface FlatItem {
   parentId?: string;
 }
 
-export function Explorer({ onError: _onError, store, target, onTargetHandled }: ExplorerProps) {
+export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [focusIdx, setFocusIdx] = useState(0);
   const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);

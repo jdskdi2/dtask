@@ -152,7 +152,6 @@ export function App() {
       ) : view === 'dashboard' ? (
         <Box flexGrow={1}>
           <Dashboard
-            onError={handleError}
             store={store}
             onSelectProject={() => setView('explorer')}
           />
@@ -160,7 +159,6 @@ export function App() {
       ) : (
         <Box flexGrow={1}>
           <Explorer
-            onError={handleError}
             store={store}
             target={pendingTarget}
             onTargetHandled={handleTargetHandled}
