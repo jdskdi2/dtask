@@ -124,7 +124,8 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
     }
   });
 
-  const detailVisibleLines = Math.max(8, stdout.rows - 6);
+  const chromeLines = 6;
+  const detailVisibleLines = Math.max(8, stdout.rows - chromeLines);
 
   const focusedItem = flatItems[focusIdx];
   const displayTask = selectedTask || (focusedItem?.type === 'task' ? store.getTask(focusedItem.id) : undefined);
