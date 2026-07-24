@@ -28,6 +28,11 @@ export function Dashboard({ store, onSelectProject }: DashboardProps) {
 
   const twoCol = stdout.columns >= 72;
 
+  const flexBasis0 = twoCol ? 0 : undefined;
+  const growTop = twoCol ? 5 : undefined;
+  const growBotL = twoCol ? 4 : undefined;
+  const growBotR = twoCol ? 6 : undefined;
+
   const projectTasks = selectedProject ? allTasks.filter(t => t.project === selectedProject.id) : [];
   const doneCount = projectTasks.filter(t => t.status === 'done').length;
 
@@ -125,14 +130,14 @@ export function Dashboard({ store, onSelectProject }: DashboardProps) {
       <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
         <Box flexDirection="column" flexGrow={3} flexBasis={0}>
           <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={1}>
-            <Box flexDirection="column" flexGrow={twoCol ? 5 : undefined} flexBasis={twoCol ? 0 : undefined} paddingX={1}>
+            <Box flexDirection="column" flexGrow={growTop} flexBasis={flexBasis0} paddingX={1}>
               {projects.length === 0 && <Text color={colors.textMuted}>  No projects</Text>}
               {info}
             </Box>
 
             <Divider />
 
-            <Box flexDirection="column" flexGrow={twoCol ? 5 : undefined} flexBasis={twoCol ? 0 : undefined} paddingX={1}>
+            <Box flexDirection="column" flexGrow={growTop} flexBasis={flexBasis0} paddingX={1}>
               <ProjectMilestonesRisks project={selectedProject} />
             </Box>
           </Box>
@@ -142,13 +147,13 @@ export function Dashboard({ store, onSelectProject }: DashboardProps) {
 
         {/* Bottom section */}
         <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={7} flexBasis={0}>
-          <Box flexDirection="column" flexGrow={twoCol ? 4 : undefined} flexBasis={twoCol ? 0 : undefined} paddingX={1}>
+          <Box flexDirection="column" flexGrow={growBotL} flexBasis={flexBasis0} paddingX={1}>
             <TaskPeriodSections tasks={allTasks} />
           </Box>
 
           <Divider />
 
-          <Box flexDirection="column" flexGrow={twoCol ? 6 : undefined} flexBasis={twoCol ? 0 : undefined} paddingX={1}>
+          <Box flexDirection="column" flexGrow={growBotR} flexBasis={flexBasis0} paddingX={1}>
             <TaskPriorityList tasks={allTasks} />
           </Box>
         </Box>
