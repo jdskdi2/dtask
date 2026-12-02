@@ -3,11 +3,23 @@ import { generateId } from '../storage/parser.ts';
 import { loadAllFromDisk, writeProjectToDisk, writeTaskToDisk, deleteFileFromDisk } from '../storage/crud.ts';
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 function createStore(initial: StoreData) {
   const data: StoreData = initial;
+
+  let version = 0;
+  const listeners = new Set<() => void>();
+
+  function emit(): void {
+    version++;
+    for (const listener of listeners) listener();
+  }
 
   function persistProject(id: string): void {
     const p = data.projects[id];
@@ -15,6 +27,7 @@ function createStore(initial: StoreData) {
       p.modified = today();
       writeProjectToDisk(p);
     }
+    emit();
   }
 
   function persistTask(id: string): void {
@@ -23,9 +36,19 @@ function createStore(initial: StoreData) {
       t.modified = today();
       writeTaskToDisk(t);
     }
+    emit();
   }
 
   return {
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+
+    getVersion(): number {
+      return version;
+    },
+
     getData(): StoreData {
       return data;
     },
@@ -69,6 +92,7 @@ function createStore(initial: StoreData) {
       delete data.projects[id];
       data.projectOrder = data.projectOrder.filter(pid => pid !== id);
       deleteFileFromDisk(id);
+      emit();
     },
 
     addMilestone(projectId: string, date: string, title: string): MilestoneStatus | undefined {
@@ -190,6 +214,7 @@ function createStore(initial: StoreData) {
       }
       delete data.tasks[id];
       deleteFileFromDisk(id);
+      emit();
     },
 
     addInlineSubtask(taskId: string, text: string): void {
@@ -247,6 +272,7 @@ function createStore(initial: StoreData) {
       for (const t of tasks) {
         data.tasks[t.id] = t;
       }
+      emit();
     },
 
     createProjectFromDir(): void {
@@ -262,6 +288,7 @@ function createStore(initial: StoreData) {
           data.tasks[t.id] = t;
         }
       }
+      emit();
     },
   };
 }

@@ -98,6 +98,8 @@ describe('Dashboard', () => {
     await vi.waitFor(() => {
       expect(env.store.getTask(task.id)?.status).toBe('done');
     });
+    const updated = await waitForFrame(ui, f => f.includes('● Running job'));
+    expect(updated).toContain('Upcoming / In Progress (by DueDate) (0)');
   });
 
   it('r triggers a refresh from disk', async () => {

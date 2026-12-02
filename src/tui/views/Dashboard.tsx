@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Box, Text, useInput, useStdout } from 'ink';
 import type { ReactElement } from 'react';
 import type { TaskStatus } from '../../core/types.ts';
@@ -19,6 +19,7 @@ export function Dashboard({ store, onSelectProject }: DashboardProps) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [tabOffset, setTabOffset] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  useSyncExternalStore(store.subscribe, store.getVersion);
   const { stdout } = useStdout();
 
   const projects = store.getProjects();

@@ -89,6 +89,8 @@ describe('Explorer', () => {
     await vi.waitFor(() => {
       expect(env.store.getTask(taskId)?.status).toBe('done');
     });
+    const updated = await waitForFrame(ui, f => f.includes('● Write tests'));
+    expect(updated).toContain('done');
   });
 
   it('n creates a new task under the focused item and renders it after a refresh of focus', async () => {
@@ -127,6 +129,55 @@ describe('Explorer', () => {
     expect(frame).toContain('in-progress');
     await vi.waitFor(() => {
       expect(onTargetHandled).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('e edits the focused task title inline and persists it', async () => {
+    const ui = render(<Explorer store={env.store} />);
+    await waitForFrame(ui, f => f.includes('Project Tree'));
+    press(ui, 'right');
+    await waitForFrame(ui, f => f.includes('Write tests'));
+    await settle();
+    press(ui, 'j');
+    await settle();
+
+    press(ui, 'e');
+    const editing = await waitForFrame(ui, f => f.includes('edit title:'));
+    expect(editing).toContain('Write tests');
+
+    ui.stdin.write('!');
+    await settle();
+    press(ui, 'enter');
+
+    await vi.waitFor(() => {
+      expect(env.store.getTask(taskId)?.title).toBe('Write tests!');
+    });
+  });
+
+  it('d asks for confirmation before deleting the focused task', async () => {
+    const ui = render(<Explorer store={env.store} />);
+    await waitForFrame(ui, f => f.includes('Project Tree'));
+    press(ui, 'right');
+    await waitForFrame(ui, f => f.includes('Write tests'));
+    await settle();
+    press(ui, 'j');
+    await settle();
+
+    press(ui, 'd');
+    const asking = await waitForFrame(ui, f => f.includes('Delete task'));
+    expect(asking).toContain('y/n');
+    // not deleted until confirmed
+    expect(env.store.getTask(taskId)).toBeTruthy();
+
+    ui.stdin.write('n');
+    await settle();
+    expect(env.store.getTask(taskId)).toBeTruthy();
+
+    press(ui, 'd');
+    await waitForFrame(ui, f => f.includes('y/n'));
+    ui.stdin.write('y');
+    await vi.waitFor(() => {
+      expect(env.store.getTask(taskId)).toBeFalsy();
     });
   });
 });

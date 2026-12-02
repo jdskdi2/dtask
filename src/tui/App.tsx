@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { Box, Text, useInput, useStdout } from 'ink';
 import { SearchBar } from './components/SearchBar.tsx';
 import { SearchOverlay, collectSearchMatches } from './components/SearchOverlay.tsx';
@@ -21,6 +21,7 @@ export function App() {
   const [pendingTarget, setPendingTarget] = useState<{ projectId: string; taskId?: string } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
   const store = getStore();
+  useSyncExternalStore(store.subscribe, store.getVersion);
 
   const searchResults = useMemo(() => {
     if (!searchActive) return [];

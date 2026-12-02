@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { Box, Text, useInput, useStdout } from 'ink';
 import type { Store } from '../../core/store.ts';
 import type { Task } from '../../core/types.ts';
+import { spawnSync } from 'node:child_process';
 import { TaskTreeItem } from '../components/TaskTreeItem.tsx';
+import { projectFilePath } from '../../storage/crud.ts';
 import { DetailPanel } from '../components/DetailPanel.tsx';
 import { ProjectDetail, countProjectDetailLines } from '../components/ProjectDetail.tsx';
 import { colors } from '../theme.ts';
@@ -25,7 +27,10 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);
   const [detailScroll, setDetailScroll] = useState(0);
+  const [editing, setEditing] = useState<{ taskId: string; value: string } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<FlatItem | null>(null);
   const { stdout } = useStdout();
+  useSyncExternalStore(store.subscribe, store.getVersion);
 
   useEffect(() => {
     if (!target) return;
@@ -81,7 +86,37 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
     });
   };
 
+  function openExternalEditor(id: string): void {
+    const editor = process.env.EDITOR || (process.platform === 'win32' ? 'notepad' : 'vi');
+    spawnSync(editor, [projectFilePath(id)], { stdio: 'inherit' });
+    store.refreshFromDisk();
+  }
+
   useInput((_input: string, key) => {
+    if (editing) {
+      if (key.escape) { setEditing(null); return; }
+      if (key.return) { store.updateTaskTitle(editing.taskId, editing.value); setEditing(null); return; }
+      if (key.backspace || key.delete) { setEditing(e => e ? { ...e, value: e.value.slice(0, -1) } : e); return; }
+      if (_input.length === 1 && _input >= ' ') { setEditing(e => e ? { ...e, value: e.value + _input } : e); return; }
+      return;
+    }
+
+    if (confirmDelete) {
+      if (_input === 'y') {
+        if (confirmDelete.type === 'project') store.deleteProject(confirmDelete.id);
+        else store.deleteTask(confirmDelete.id);
+        setSelectedTask(undefined);
+      }
+      setConfirmDelete(null);
+      return;
+    }
+
+    if (key.ctrl && _input === 'e') {
+      const item = flatItems[focusIdx];
+      if (item) openExternalEditor(item.id);
+      return;
+    }
+
     if (key.downArrow || _input === 'j') {
       setFocusIdx(i => Math.min(i + 1, flatItems.length - 1));
     } else if (key.upArrow || _input === 'k') {
@@ -111,6 +146,15 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
       if (item && item.parentId) {
         store.createTask(item.parentId, 'New task');
       }
+    } else if (_input === 'e') {
+      const item = flatItems[focusIdx];
+      if (item && item.type === 'task') {
+        const task = store.getTask(item.id);
+        if (task) setEditing({ taskId: task.id, value: task.title });
+      }
+    } else if (_input === 'd') {
+      const item = flatItems[focusIdx];
+      if (item) setConfirmDelete(item);
     } else if (key.pageUp || key.pageDown) {
       const item = flatItems[focusIdx];
       if (item && item.type === 'project') {
@@ -163,6 +207,18 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
           );
         })}
       </Box>
+
+      {editing && (
+        <Box paddingX={1}>
+          <Text color={colors.primary}>edit title: {editing.value}</Text>
+          <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
+        </Box>
+      )}
+      {confirmDelete && (
+        <Box paddingX={1}>
+          <Text color={colors.danger}>Delete {confirmDelete.type} {confirmDelete.id}? y/n</Text>
+        </Box>
+      )}
 
       <Box flexGrow={1} paddingLeft={1}>
         {displayTask ? (
