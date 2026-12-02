@@ -7,3 +7,6 @@ Thumbs.db
 __tests__/testprojects/
 out.raw
 .opencode/
+coverage/
+docs-site/.vitepress/dist/
+docs-site/.vitepress/cache/

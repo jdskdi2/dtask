@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { phaseSym, statusSym, milestoneStatusSym, riskStatusSym } from '../src/tui/theme.ts';
+import { colors, phaseColor, phaseSym, statusColor, statusSym, milestoneStatusColor, milestoneStatusSym, riskStatusColor, riskStatusSym } from '../src/tui/theme.ts';
 
 describe('phaseSym', () => {
   it('returns open circle for todo phase', () => {
@@ -54,5 +54,31 @@ describe('riskStatusSym', () => {
 
   it('maps closed risk', () => {
     expect(riskStatusSym('closed')).toBe('\u25CF');
+  });
+});
+
+describe('phase and domain colors', () => {
+  it('maps phases to the design tokens', () => {
+    expect(phaseColor('todo')).toBe(colors.statusTodo);
+    expect(phaseColor('progress')).toBe(colors.statusInProgress);
+    expect(phaseColor('done')).toBe(colors.statusDone);
+  });
+
+  it('keeps symbols and colors consistent across all three domains', () => {
+    expect([statusSym('in-progress'), statusColor('in-progress')]).toEqual([
+      phaseSym('progress'),
+      phaseColor('progress'),
+    ]);
+    expect([milestoneStatusSym('active'), milestoneStatusColor('active')]).toEqual([
+      phaseSym('progress'),
+      phaseColor('progress'),
+    ]);
+    expect([riskStatusSym('closed'), riskStatusColor('closed')]).toEqual([
+      phaseSym('done'),
+      phaseColor('done'),
+    ]);
+    expect(riskStatusColor('open')).toBe(colors.statusTodo);
+    expect(milestoneStatusColor('future')).toBe(colors.statusTodo);
+    expect(statusColor('done')).toBe(colors.statusDone);
   });
 });

@@ -1,0 +1,40 @@
+# CLI 명령 레퍼런스
+
+CLI 이름 `dtask`, 설명 "Obsidian-compatible markdown task manager", 버전 `0.1.0`.
+
+```bash
+npm run cli -- <명령> [인자] [옵션]
+npx tsx src/cli/index.ts <명령> [인자] [옵션]
+dtask <명령> [인자] [옵션]        # bin 설치 시
+```
+
+전역: `--help`, `--version`.
+
+## project — 프로젝트 관리
+
+| 명령 | 설명 |
+|------|------|
+| `project list` | 전체 프로젝트. 줄마다 ID, 제목, `완료/전체` 마일스톤, 작업 수. 없으면 `No projects found.` |
+| `project create <name>` | 프로젝트 생성. `-d, --description <desc>`. 출력 `Created project: <id> (<title>)` |
+| `project show <id>` | 제목/ID/설명/시각/마일스톤/작업. 없으면 `Project "<id>" not found.` |
+| `project delete <id>` | 프로젝트 + 전체 작업 삭제. 출력 `Deleted project: <id>` |
+
+## task — 작업 관리
+
+| 명령 | 설명 |
+|------|------|
+| `task list [projectId]` | 작업 목록. ID 있으면 그 프로젝트만, 없으면 전체. 없으면 `No tasks found.` |
+| `task create <projectId> <title>` | 작업 생성. `-d, --description <desc>`. 프로젝트 없으면 안내 |
+| `task show <id>` | 제목/ID/상태/부모/설명/인라인·파일 하위 |
+| `task status <id> <status>` | `todo` / `in-progress` / `done`. 그 외 `Invalid status: ...` |
+| `task delete <id>` | 작업 삭제 |
+
+## 출력 심볼
+
+| 대상 | 상태 | 심볼 |
+|------|------|------|
+| Task | `todo` / `in-progress` / `done` | `○` / `◐` / `●` |
+| Milestone | `future` / `active` / `done` | `○` / `◐` / `●` |
+| 인라인 하위 | 미완료 / 완료 | `○` / `●` |
+
+글꼴 미지원 시 모양으로 구분: 빈 원 / 반원 / 채운 원. [상태 심볼](./symbols.md).

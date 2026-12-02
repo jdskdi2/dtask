@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isToday, isThisWeek, isLastWeek, startOfWeek, endOfWeek } from '../src/core/dateUtils.ts';
+import { isToday, isThisWeek, isLastWeek, startOfWeek, endOfWeek, startOfLastWeek, endOfLastWeek, formatDue } from '../src/core/dateUtils.ts';
 
 describe('startOfWeek', () => {
   it('returns Monday for a Wednesday', () => {
@@ -62,5 +62,39 @@ describe('isLastWeek', () => {
     const d = new Date();
     d.setDate(d.getDate() - 7);
     expect(isLastWeek(d.toISOString())).toBe(true);
+  });
+
+  it('returns false for a date in the current week', () => {
+    expect(isLastWeek(new Date().toISOString())).toBe(false);
+  });
+
+  it('returns true for a date inside the previous ISO week', () => {
+    const midLastWeek = new Date(startOfLastWeek().getTime() + 2 * 24 * 60 * 60 * 1000);
+    expect(isLastWeek(midLastWeek.toISOString())).toBe(true);
+  });
+});
+
+describe('startOfLastWeek / endOfLastWeek', () => {
+  it('returns the previous Monday and the preceding Sunday at end of day', () => {
+    const wednesday = new Date('2026-07-22T12:00:00');
+
+    const start = startOfLastWeek(wednesday);
+    expect(start.getDay()).toBe(1);
+    expect(start.getDate()).toBe(13);
+    expect(start.getHours()).toBe(0);
+
+    const end = endOfLastWeek(wednesday);
+    expect(end.getDay()).toBe(0);
+    expect(end.getDate()).toBe(19);
+    expect(end.getHours()).toBe(23);
+    expect(end.getMinutes()).toBe(59);
+    expect(end.getSeconds()).toBe(59);
+    expect(end.getMilliseconds()).toBe(999);
+  });
+});
+
+describe('formatDue', () => {
+  it('drops the year from an ISO date', () => {
+    expect(formatDue('2026-07-22')).toBe('07-22');
   });
 });

@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { parseProject, parseTask, serializeProject, serializeTask, parseTaskStatus } from '../src/storage/parser.ts';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { parseProject, parseTask, serializeProject, serializeTask, parseTaskStatus, detectFileType, generateId } from '../src/storage/parser.ts';
+import type { Project, Task } from '../src/core/types.ts';
 
 const SAMPLE_PROJECT = `---
 id: proj-test
@@ -191,3 +192,280 @@ describe('serializeTask', () => {
     expect(reparsed.task!.completedAt).toBe('2026-09-01T10:00:00.000Z');
   });
 });
+
+describe('parseProject boundaries', () => {
+  it('falls back to the file id, today and empty collections for empty frontmatter', () => {
+    const result = parseProject('---\n\n---\n', 'proj-fallback');
+    expect(result.errors).toHaveLength(0);
+
+    const project = result.project!;
+    expect(project.id).toBe('proj-fallback');
+    expect(project.title).toBe('proj-fallback');
+    expect(project.created).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(project.modified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(project.tags).toEqual([]);
+    expect(project.description).toBe('');
+    expect(project.milestones).toEqual([]);
+    expect(project.milestoneChanges).toEqual([]);
+    expect(project.risks).toEqual([]);
+    expect(project.taskIds).toEqual([]);
+    expect(project.github).toBeUndefined();
+    expect(project.localDir).toBeUndefined();
+  });
+
+  it('parses active milestones, change history, mixed-case risks and task links', () => {
+    const content = `---
+id: proj-edge
+tags: [project, alpha]
+---
+
+# Edge
+
+## Description
+desc
+
+## Milestones
+- [ ] 2026-07-15: Setup
+- [>] 2026-07-20: Rolling out
+- [x] 2026-07-25: Finished
+
+## Milestone Changes
+- 2026-07-18: Setup delayed by two days
+
+## Risk
+- [ ] HIGH: API dependency
+- [p] medium: Designer
+- [x] Low: CI speed
+
+## Tasks
+- [[task-1]]
+- [[task-2]]
+`;
+    const project = parseProject(content, 'proj-edge').project!;
+
+    expect(project.milestones.map(milestone => milestone.status)).toEqual(['future', 'active', 'done']);
+    expect(project.milestoneChanges).toEqual([
+      { date: '2026-07-18', description: 'Setup delayed by two days' },
+    ]);
+    expect(project.risks).toEqual([
+      { severity: 'high', description: 'API dependency', status: 'open' },
+      { severity: 'medium', description: 'Designer', status: 'progress' },
+      { severity: 'low', description: 'CI speed', status: 'closed' },
+    ]);
+    expect(project.taskIds).toEqual(['task-1', 'task-2']);
+  });
+
+  it('parses github and localDir from frontmatter', () => {
+    const content = SAMPLE_PROJECT.replace(
+      'tags: [project, test]',
+      'tags: [project, test]\ngithub: acme/web\nlocalDir: /work/web',
+    );
+    const project = parseProject(content, 'proj-test').project!;
+
+    expect(project.github).toBe('acme/web');
+    expect(project.localDir).toBe('/work/web');
+  });
+
+  it('reports the given file id when frontmatter is missing', () => {
+    const result = parseProject('# broken', 'proj-broken');
+
+    expect(result.errors).toEqual([{ file: 'proj-broken', message: 'no frontmatter found' }]);
+    expect(result.project).toBeUndefined();
+  });
+});
+
+describe('parseTask boundaries', () => {
+  it('parses parent, file subtasks and inline checklists as distinct fields', () => {
+    const content = `---
+id: task-child
+status: todo
+parent: task-parent
+project: proj-a
+tags: [task]
+---
+
+# Child
+
+## Description
+desc
+
+## Subtasks
+- [x] Inline done
+- [ ] Inline open
+- [[task-grandchild]]
+`;
+    const task = parseTask(content, 'task-child').task!;
+
+    expect(task.parent).toBe('task-parent');
+    expect(task.project).toBe('proj-a');
+    expect(task.inlineSubtasks).toEqual([
+      { text: 'Inline done', done: true },
+      { text: 'Inline open', done: false },
+    ]);
+    expect(task.fileSubtaskIds).toEqual(['task-grandchild']);
+  });
+
+  it('treats an uppercase X as done and defaults frontmatter fields', () => {
+    const result = parseTask('---\n\n---\n\n# Real Title\n\n## Subtasks\n- [X] Upper done\n', 'task-fallback');
+    expect(result.errors).toHaveLength(0);
+
+    const task = result.task!;
+    expect(task.id).toBe('task-fallback');
+    expect(task.title).toBe('Real Title');
+    expect(task.status).toBe('todo');
+    expect(task.created).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(task.parent).toBeUndefined();
+    expect(task.project).toBeUndefined();
+    expect(task.inlineSubtasks).toEqual([{ text: 'Upper done', done: true }]);
+  });
+
+  it('reports the given file id when frontmatter is missing', () => {
+    const result = parseTask('no frontmatter', 'task-broken');
+
+    expect(result.errors).toEqual([{ file: 'task-broken', message: 'no frontmatter found' }]);
+    expect(result.task).toBeUndefined();
+  });
+});
+
+describe('parseTaskStatus normalization', () => {
+  it('trims whitespace and lowercases statuses', () => {
+    expect(parseTaskStatus('  DONE  ')).toBe('done');
+    expect(parseTaskStatus(' In_Progress ')).toBe('in-progress');
+    expect(parseTaskStatus('  ')).toBe('todo');
+  });
+});
+
+describe('serialize structure', () => {
+  it('writes all project sections and round-trips them', () => {
+    const project: Project = {
+      id: 'proj-full',
+      created: '2026-01-01',
+      modified: '2026-01-02',
+      tags: ['project', 'web'],
+      title: 'Full',
+      description: 'About',
+      milestones: [{ date: '2026-02-01', title: 'Active', status: 'active' }],
+      milestoneChanges: [{ date: '2026-01-05', description: 'moved' }],
+      risks: [{ severity: 'medium', description: 'Risky', status: 'progress' }],
+      taskIds: ['task-1'],
+      github: 'acme/repo',
+      localDir: '/tmp/repo',
+    };
+
+    const text = serializeProject(project);
+    expect(text).toContain('github: acme/repo');
+    expect(text).toContain('localDir: /tmp/repo');
+    expect(text).toContain('- [>] 2026-02-01: Active');
+    expect(text).toContain('## Milestone Changes');
+    expect(text).toContain('- 2026-01-05: moved');
+    expect(text).toContain('- [p] Medium: Risky');
+    expect(text).toContain('- [[task-1]]');
+    expect(parseProject(text, 'proj-full').project).toEqual(project);
+  });
+
+  it('writes parent, project, dates and subtasks and round-trips them', () => {
+    const task: Task = {
+      id: 'task-full',
+      created: '2026-01-01',
+      modified: '2026-01-02',
+      tags: ['task', 'web'],
+      title: 'Full task',
+      description: 'Details',
+      status: 'done',
+      parent: 'task-parent',
+      project: 'proj-a',
+      dueDate: '2026-04-01',
+      completedAt: '2026-01-03T10:00:00.000Z',
+      inlineSubtasks: [{ text: 'Done', done: true }],
+      fileSubtaskIds: ['task-child'],
+    };
+
+    const text = serializeTask(task);
+    expect(text).toContain('status: done');
+    expect(text).toContain('parent: task-parent');
+    expect(text).toContain('project: proj-a');
+    expect(text).toContain('dueDate: 2026-04-01');
+    expect(text).toContain('completedAt: 2026-01-03T10:00:00.000Z');
+    expect(text).toContain('- [x] Done');
+    expect(text).toContain('- [[task-child]]');
+    expect(parseTask(text, 'task-full').task).toEqual(task);
+  });
+
+  it('omits optional frontmatter fields and empty body sections', () => {
+    const project: Project = makeMinimalProject();
+    const task: Task = makeMinimalTask();
+
+    const projectText = serializeProject(project);
+    expect(projectText).not.toContain('github:');
+    expect(projectText).not.toContain('localDir:');
+    expect(projectText).not.toContain('## Milestones');
+    expect(projectText).not.toContain('## Milestone Changes');
+    expect(projectText).not.toContain('## Risk');
+    expect(projectText).not.toContain('## Tasks');
+
+    const taskText = serializeTask(task);
+    expect(taskText).not.toContain('parent:');
+    expect(taskText).not.toContain('project:');
+    expect(taskText).not.toContain('dueDate:');
+    expect(taskText).not.toContain('completedAt:');
+    expect(taskText).not.toContain('## Subtasks');
+  });
+});
+
+describe('detectFileType', () => {
+  it('classifies section markers before frontmatter tags', () => {
+    expect(detectFileType('## Milestones\n- [ ] 2026-01-01: x')).toBe('project');
+    expect(detectFileType('## Subtasks\n- [ ] thing')).toBe('task');
+    expect(detectFileType('status: todo')).toBe('task');
+    expect(detectFileType('tags: [task]\n## Milestones')).toBe('project');
+  });
+
+  it('falls back to tags and returns unknown when nothing matches', () => {
+    expect(detectFileType('tags: [project, web]')).toBe('project');
+    expect(detectFileType('tags: [task, web]')).toBe('task');
+    expect(detectFileType('tags: [web]\n# Plain')).toBe('unknown');
+  });
+});
+
+describe('generateId', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('prefixes a random suffix and defaults to item', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const suffix = (0.5).toString(36).substring(2, 8);
+
+    expect(generateId('proj')).toBe(`proj-${suffix}`);
+    expect(generateId()).toBe(`item-${suffix}`);
+  });
+});
+
+function makeMinimalProject(): Project {
+  return {
+    id: 'proj-min',
+    created: '2026-01-01',
+    modified: '2026-01-01',
+    tags: ['project'],
+    title: 'Minimal',
+    description: '',
+    milestones: [],
+    milestoneChanges: [],
+    risks: [],
+    taskIds: [],
+  };
+}
+
+function makeMinimalTask(): Task {
+  return {
+    id: 'task-min',
+    created: '2026-01-01',
+    modified: '2026-01-01',
+    tags: ['task'],
+    title: 'Minimal',
+    description: '',
+    status: 'todo',
+    inlineSubtasks: [],
+    fileSubtaskIds: [],
+  };
+}

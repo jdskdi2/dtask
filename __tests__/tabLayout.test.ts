@@ -53,4 +53,34 @@ describe('calcTabSlice', () => {
       expect(r2.lastIdx).toBeGreaterThanOrEqual(nextOffset);
     }
   });
+
+  it('truncates long labels so more tabs fit in the same width', () => {
+    const titles = [
+      'A very long dashboard tab title',
+      'Another extremely long tab title',
+      'Third very long tab title',
+      'Fourth long tab title',
+    ];
+    const result = calcTabSlice(titles, 0, 40);
+
+    expect(result.indices).toEqual([0, 1, 2]);
+    expect(result.labelLenLimit).toBe(7);
+  });
+
+  it('reserves space for the left arrow when starting from a non-zero offset', () => {
+    const titles = ['One', 'Two', 'Three', 'Four', 'Five'];
+    const fromStart = calcTabSlice(titles, 0, 40);
+    const shifted = calcTabSlice(titles, 2, 40);
+
+    expect(shifted.indices[0]).toBe(2);
+    expect(shifted.indices.length).toBeGreaterThanOrEqual(1);
+    expect(shifted.indices.length).toBeLessThanOrEqual(fromStart.indices.length);
+  });
+
+  it('reserves an extra column for the more arrow when trimming drops the last tab', () => {
+    const result = calcTabSlice(['X', 'AAAA', 'BBBB', 'CCCCC'], 1, 30);
+
+    expect(result.indices).toEqual([1, 2]);
+    expect(result.labelLenLimit).toBe(6);
+  });
 });
