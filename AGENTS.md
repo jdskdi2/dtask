@@ -64,6 +64,17 @@ npx tsx src/cli/index.ts   # 직접 실행
 2. 디자인의 변경 시 DESIGN.md 문서를 먼저 업데이트 후 디자인 변경을 한다.
 3. Architecture Decision 관련 변경 시 ADR 문서를 먼저 생성하거나 업데이트 후 코드를 수정한다.
 
+## 필수 규칙 (MUST)
+
+- **빌드 경고 0 (zero build warnings):** 모든 빌드·테스트·CI는 항상 경고 0으로 유지한다. 하나라도 나오면 통과시키지 않는다.
+  - `npm run typecheck`: tsc 0 error
+  - `npm run test:coverage`: 0 warning, 0 fail, line coverage ≥ 50%
+  - `npm run docs:build`: 0 warning
+  - `npm install`: 설정 가능한 `npm warn` 0 (esbuild install script는 `.npmrc allow-scripts`, audit/fund는 `--no-audit --no-fund`; vitepress/glob 같은 transitive deprecation은 상류에서만 해결)
+  - GitHub Actions: annotation 0, Node20 폐기 경고 없는 최신 action 버전 사용
+  - 줄바꿈: `.gitattributes`로 `* text=auto eol=lf`
+- 별개로 `npm audit` 보안 취약점은 빌드 경고와 다름. 현재 vitepress→vite→esbuild transitive 3건이며, `npm audit fix --force`는 vitest@4/coverage@5로 깨지므로 임의로 올리지 않는다 (사용자 판단).
+
 ## 설계 결정 (변경 전 반드시 숙지)
 
 1. **상태관리:** 외부 라이브러리 없이 Proxy 기반 store. store는 모든 데이터를 메모리에 보유, 파일 변경시 갱신.
