@@ -18,7 +18,8 @@
     "test:coverage": "vitest run --coverage",
     "docs:dev": "vitepress dev docs-site",
     "docs:build": "vitepress build docs-site",
-    "docs:preview": "vitepress preview docs-site"
+    "docs:preview": "vitepress preview docs-site",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "commander": "^12.0.0",

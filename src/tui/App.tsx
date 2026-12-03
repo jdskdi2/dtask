@@ -19,7 +19,6 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocusIdx, setSearchFocusIdx] = useState(0);
   const [pendingTarget, setPendingTarget] = useState<{ projectId: string; taskId?: string } | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
   const store = getStore();
   useSyncExternalStore(store.subscribe, store.getVersion);
 
@@ -36,11 +35,6 @@ export function App() {
 
   const handleTargetHandled = useCallback(() => {
     setPendingTarget(null);
-  }, []);
-
-  const handleError = useCallback((msg: string) => {
-    setErrorMessage(msg);
-    setTimeout(() => setErrorMessage(undefined), 5000);
   }, []);
 
   useInput((_input: string, key) => {
@@ -160,7 +154,6 @@ export function App() {
       <StatusBar
         view={view}
         searchActive={searchActive}
-        errorMessage={errorMessage}
       />
     </Box>
   );

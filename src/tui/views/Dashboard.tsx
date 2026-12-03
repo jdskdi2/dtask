@@ -93,12 +93,14 @@ export function Dashboard({ store, onSelectProject }: DashboardProps) {
 
     if (tabOffset > 0) out.push(<Text key="<" color={colors.textMuted}>{' <'}</Text>);
     indices.forEach((i) => {
+      const p = projects[i];
+      if (!p) return;
       const sel = i === focusIdx;
-      const label = projects[i].title.length > labelLenLimit
-        ? projects[i].title.slice(0, labelLenLimit - 1) + '\u2026'
-        : projects[i].title;
+      const label = p.title.length > labelLenLimit
+        ? p.title.slice(0, labelLenLimit - 1) + '\u2026'
+        : p.title;
       out.push(
-        <Text key={projects[i].id} backgroundColor={sel ? colors.selected : undefined}>
+        <Text key={p.id} backgroundColor={sel ? colors.selected : undefined}>
           {label}{' '}
         </Text>,
       );

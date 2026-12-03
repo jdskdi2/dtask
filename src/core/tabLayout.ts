@@ -14,10 +14,12 @@ function computeSlice(
   let used = 0;
 
   for (let i = offset; i < titles.length; i++) {
+    const raw = titles[i];
+    if (raw === undefined) break;
     const truncated =
-      titles[i].length > labelLenLimit
-        ? titles[i].slice(0, labelLenLimit - 1) + '\u2026'
-        : titles[i];
+      raw.length > labelLenLimit
+        ? raw.slice(0, labelLenLimit - 1) + '\u2026'
+        : raw;
     const w = truncated.length + 1;
     if (used + w > tabArea && i > offset) break;
     indices.push(i);
