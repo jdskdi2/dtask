@@ -6,60 +6,60 @@ decision-makers: [Doo]
 
 # v1 코어 범위 선언
 
-## Context and Problem Statement
+## 맥락과 문제 정의
 
-Half of the P0 requirements are still incomplete, while surfaces outside the P0 core shipped first. Those surfaces include `GitHubStats` with a `gh` shell call, the `github` and `localDir` project fields, and horizontal project tabs on the Dashboard. Without a v1 definition, every new surface extends the finish line. Issue #11 asks the owner to decide what v1 keeps and what moves to v2.
+P0 요구사항의 절반은 아직 불완전한데, P0 코어 밖의 표면이 먼저 배포됐다. 해당 표면에는 `gh` 셸 호출을 사용하는 `GitHubStats`, `github`와 `localDir` 프로젝트 필드, Dashboard의 가로 프로젝트 탭이 포함된다. v1의 정의가 없으면 새로운 표면이 추가될 때마다 완료 지점이 뒤로 밀린다. Issue #11은 오너에게 v1이 무엇을 유지하고 무엇을 v2로 옮길지 결정해 달라고 요청한다.
 
-## Decision Drivers
+## 결정 요인
 
-* Finish a usable core before adding write surfaces
-* Keep the markdown store and the CLI and TUI CRUD paths stable
-* Record the horizontal project tabs as the shipped shape, because the spec now describes them
+* 쓰기 표면을 추가하기 전에 사용할 수 있는 코어를 완성한다
+* markdown 스토어와 CLI 및 TUI CRUD 경로를 안정하게 유지한다
+* 명세가 이제 가로 프로젝트 탭을 기술하므로, 가로 프로젝트 탭을 배포된 형태로 기록한다
 
-## Considered Options
+## 고려한 선택지
 
-* **Declare a small v1 core (proposed)** — P0 CRUD, search, and read-only display of milestone, risk, and subtask data
-* **Keep the full P0/P1/P2 surface as v1** — no surface is deferred
-* **Remove out-of-core surfaces now** — delete `GitHubStats` and the `github`/`localDir` fields in this change
+* **작은 v1 코어를 선언한다 (제안됨)** — P0 CRUD, 검색, milestone·risk·subtask 데이터의 읽기 전용 표시
+* **전체 P0/P1/P2 표면을 v1로 유지한다** — 어떤 표면도 연기하지 않는다
+* **코어 밖의 표면을 지금 제거한다** — 이 변경에서 `GitHubStats`와 `github`/`localDir` 필드를 삭제한다
 
-## Decision Outcome
+## 결정 결과
 
-Chosen option: "Declare a small v1 core" (Option A). Ratified by the owner (Doo) on 2026-12-16.
+선택한 선택지: "작은 v1 코어를 선언한다" (선택지 A). 2026-12-16에 오너(Doo)가 비준했다.
 
-- v1 core: P0 CRUD, search, and read-only display of milestone, risk, and subtask data.
-- Deferred to v2: `GitHubStats` plus the `github` and `localDir` fields, the FR-05/06/07 write paths, and other P1/P2 write surfaces. Deferred surfaces keep their current code until a separate v2 keep/gate/delete decision; v1 makes no scope guarantee for them.
-- Horizontal project tabs: recorded as the implemented Dashboard shape. The spec was aligned to them under #7. Do not revert them.
+- v1 코어: P0 CRUD, 검색, milestone·risk·subtask 데이터의 읽기 전용 표시.
+- v2로 연기: `GitHubStats`와 `github`·`localDir` 필드, FR-05/06/07 쓰기 경로, 기타 P1/P2 쓰기 표면. 연기한 표면은 별도의 v2 유지/게이트/삭제 결정이 있을 때까지 현재 코드를 그대로 유지한다. v1은 이 표면들에 어떤 범위 보장도 하지 않는다.
+- 가로 프로젝트 탭: 구현된 Dashboard 형태로 기록한다. 명세는 #7에 따라 이 탭에 맞춰 정렬됐다. 되돌리지 마라.
 
-At proposal time implementation was held: that change did not delete `GitHubStats` or the `github`/`localDir` fields. Its only code change was a shell injection fix in `GitHubStats.tsx`. It replaces string-interpolated `exec` with `execFile` argument arrays and keeps the same `gh` calls and output parsing. The delete or keep decision waits for the owner.
+제안 당시에는 구현을 보류했다. 해당 변경은 `GitHubStats`나 `github`/`localDir` 필드를 삭제하지 않았다. 유일한 코드 변경은 `GitHubStats.tsx`의 셸 인젝션 수정이었다. 문자열 보간으로 만든 `exec`를 `execFile` 인자 배열로 교체하고, 동일한 `gh` 호출과 출력 파싱은 유지한다. 삭제할지 유지할지는 오너의 결정을 기다린다.
 
-### Consequences
+### 결과
 
-* Good, because v1 gets a finish line that the remaining P0 work can meet.
-* Good, because read-only milestone, risk, and subtask display stays in v1 without new write paths.
-* Bad, because some write paths already exist in code (for example CLI milestone commands and store risk methods). Until the owner ratifies this ADR, they stay in place with no scope guarantee.
-* Bad, because `GitHubStats` remains a shell-out feature until the owner decides.
+* 좋은 점이다. v1에 남은 P0 작업이 도달할 수 있는 완료 지점이 생기기 때문이다.
+* 좋은 점이다. v1에 새로운 쓰기 경로 없이 읽기 전용 milestone·risk·subtask 표시가 남기 때문이다.
+* 나쁜 점이다. 일부 쓰기 경로가 이미 코드에 존재한다 (예: CLI milestone 명령과 store risk 메서드). 오너가 이 ADR을 비준하기 전까지는 범위 보장 없이 그대로 둔다.
+* 나쁜 점이다. `GitHubStats`가 오너가 결정할 때까지 셸 호출 표면으로 남기 때문이다.
 
-### Confirmation
+### 확인
 
-Ratified by the owner on 2026-12-16 (Option A: declare the small v1 core). Acceptance records the scope boundary only: deletion or gating work for the deferred surfaces remains a separate v2 decision and does not start from this record alone.
+2026-12-16에 오너가 비준했다 (선택지 A: 작은 v1 코어를 선언한다). 수락은 범위 경계만을 기록한다. 연기한 표면에 대한 삭제 또는 게이트 작업은 별도의 v2 결정으로 남으며, 이 기록만으로 시작하지 않는다.
 
-## Pros and Cons of the Options
+## 선택지의 장단점
 
-### Declare a small v1 core
+### 작은 v1 코어를 선언한다
 
-* Good, because the remaining P0 CRUD and search work defines done.
-* Bad, because deferred surfaces that already shipped need a later keep, gate, or delete decision per surface.
+* 좋은 점이다. 남은 P0 CRUD와 검색 작업이 완료 조건을 정의하기 때문이다.
+* 나쁜 점이다. 이미 배포된 연기 표면마다 추후에 유지·게이트·삭제 결정을 해야 하기 때문이다.
 
-### Keep the full surface as v1
+### 전체 표면을 v1로 유지한다
 
-* Good, because no shipped feature needs a removal decision.
-* Bad, because v1 stays open-ended and P0 completion stays blocked behind P1/P2 write work.
+* 좋은 점이다. 어떤 배포 기능도 제거 결정을 하지 않아도 되기 때문이다.
+* 나쁜 점이다. v1이 열린 상태로 남고, P0 완료가 P1/P2 쓰기 작업 뒤에 막히기 때문이다.
 
-### Remove out-of-core surfaces now
+### 코어 밖의 표면을 지금 제거한다
 
-* Good, because the codebase matches the small core at once.
-* Bad, because it deletes shipped behavior before the owner decides, and it breaks the Dashboard info row that shows `github` and `localDir`.
+* 좋은 점이다. 코드베이스가 곧바로 작은 코어와 일치하기 때문이다.
+* 나쁜 점이다. 오너가 결정하기 전에 배포된 동작을 삭제하고, `github`와 `localDir`을 표시하는 Dashboard 정보 행을 깨뜨리기 때문이다.
 
-## More Information
+## 추가 정보
 
-[0010](0010-closure-store-commit-model.md) records the current store model. Ratified by the owner on 2026-12-16; issue #11 closed as decided (deletion/gating of deferred surfaces remains a separate v2 decision). This ADR changes no product behavior beyond the `GitHubStats` shell injection fix that accompanied the proposal.
+[0010](0010-closure-store-commit-model.md)은 현재 스토어 모델을 기록한다. 2026-12-16에 오너가 비준했고, issue #11은 결정 완료로 닫혔다 (연기한 표면의 삭제/게이팅은 별도의 v2 결정으로 남는다). 이 ADR은 제안을 동반한 `GitHubStats` 셸 인젝션 수정을 제외하고 어떤 제품 동작도 바꾸지 않는다.

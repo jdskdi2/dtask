@@ -1,46 +1,46 @@
-# pstack usefulness metrics (pre-registered 2026-12-15)
+# pstack 유용성 지표 (2026-12-15 사전 등록)
 
-Defined before the batch work starts, so scoring cannot be retrofitted to the outcome. The user is using pstack for the first time in this run; the question is whether poteto-mode-guided orchestration demonstrably helps on this repo.
+배치 작업이 시작되기 전에 정의했으므로 채점을 결과에 맞게 소급 조정할 수 없다. 이번 실행에서 사용자는 pstack을 처음 사용한다. 이 저장소에서 poteto-mode 기반 오케스트레이션이 실제로 도움이 되는지가 질문이다.
 
-## Metrics
+## 지표
 
-| ID | Metric | How measured (evidence) | Baseline (Phase 0) |
+| ID | 지표 | 측정 방법 (증거) | 기준선 (Phase 0) |
 |----|--------|--------------------------|--------------------|
-| M1 | Resolution rate | Items closed with a merged PR / 12 | 0/12 (skills + 1 unmerged fix branch existed) |
-| M2 | False-positive discipline | Held items with written evidence-based rationale / held items; target: every held item has a rationale citing file:line or a reproduced probe | n/a |
-| M3 | First-attempt gate pass | Batches passing typecheck+tests+checker on first worker report, no coordinator rework round-trip / batches | Baseline batch 0.4: 1/1 (detailed coordinator spec, no poteto-mode) |
-| M4 | Rework loops | Mean coordinator follow-up `send`s per batch before acceptance | Baseline 0.4: 0 |
-| M5 | Evidence completeness | Worker reports containing all required artifacts (command outputs, artifact paths, commit hashes) / reports | Baseline 0.4: complete |
-| M6 | Log fidelity | Procedure-log entries backed by a linked issue/PR/commit/artifact / total entries | n/a (log starts this run) |
-| M7 | Wall-clock per batch | Orca dispatch start → `worker_done` (receipt timestamps); reported per batch, no target — compared poteto-guided vs baseline batch 0.4 qualitatively | Baseline 0.4 duration unrecorded (first timed batches start now) |
-| M8 | Regressions introduced | Post-merge failures attributable to a batch (test/checker red on master after merge) | 0 so far |
+| M1 | 해결률 | 병합된 PR로 닫은 항목 / 12 | 0/12 (스킬 + 병합되지 않은 수정 브랜치 1개가 존재했다) |
+| M2 | 오탐 판정 규율 | 서면 증거 기반 사유를 갖춘 보류 항목 / 보류 항목; 목표: 모든 보류 항목에 file:line 또는 재현 프로브를 인용한 사유가 있다 | 해당 없음 |
+| M3 | 첫 시도 게이트 통과 | 첫 워커 보고에서 typecheck+tests+checker를 통과하고 코디네이터 재작업 왕복이 없는 배치 / 배치 수 | 기준선 배치 0.4: 1/1 (상세한 코디네이터 명세, poteto-mode 없음) |
+| M4 | 재작업 루프 | 수락 전 배치당 코디네이터 후속 `send` 평균 | 기준선 0.4: 0 |
+| M5 | 증거 완성도 | 필요한 산출물(명령어 출력, 산출물 경로, 커밋 해시)을 모두 담은 워커 보고 / 보고 수 | 기준선 0.4: 완료됨 |
+| M6 | 로그 충실도 | 연결된 issue/PR/commit/산출물로 뒷받침되는 procedure-log 항목 / 전체 항목 | 해당 없음 (로그는 이번 실행에서 시작) |
+| M7 | 배치당 소요 시간 | Orca 디스패치 시작 → `worker_done` (수신 타임스탬프); 배치별로 보고하며 목표는 없음 — poteto-mode 적용 배치와 기준선 배치 0.4를 정성적으로 비교 | 기준선 0.4 소요 시간은 기록되지 않음 (타이밍을 재는 첫 배치는 이제 시작) |
+| M8 | 도입된 회귀 | 배치에 귀속되는 병합 후 실패 (병합 후 master에서 test/checker가 실패한 상태) | 지금까지 0 |
 
-## pstack-specific signals (judged per batch, evidence in procedure log)
+## pstack 전용 신호 (배치별로 판단하며 증거는 procedure log에 있다)
 
-| ID | Signal | What counts as evidence |
+| ID | 신호 | 증거로 인정하는 것 |
 |----|--------|------------------------|
-| P1 | Routing correctness | poteto-mode matched the right playbook/worker instructions for the batch type without coordinator correction |
-| P2 | Principle usefulness | Worker reports citing a named principle (e.g. prove-it-works, test-behavior) in a decision that changed the work |
-| P3 | Skill reuse | Existing pstack/project skills actually invoked by workers (verify, task-link-integrity, tdd/review playbooks) vs coordinator re-specifying everything |
-| P4 | First-use friction | Corrections/clarifications the coordinator had to make about pstack mechanics (paths, invocation, sheet loading) — counted honestly, including the Phase-0 path discovery |
+| P1 | 라우팅 정확성 | 코디네이터 수정 없이 poteto-mode가 배치 유형에 맞는 플레이북/워커 지침을 골랐다 |
+| P2 | 원칙 유용성 | 작업을 바꾼 결정에서 명명된 원칙(예: prove-it-works, test-behavior)을 인용한 워커 보고 |
+| P3 | 스킬 재사용 | 워커가 실제로 호출한 기존 pstack/프로젝트 스킬(verify, task-link-integrity, tdd/review 플레이북) vs 코디네이터가 모든 것을 다시 명세한 경우 |
+| P4 | 첫 사용 마찰 | pstack 메커니즘(경로, 호출, 시트 로딩)에 대해 코디네이터가 해야 했던 수정/설명 — Phase 0 경로 탐색을 포함해 정직하게 셈 |
 
-## Scoring (final, 2026-12-16)
+## 채점 (최종, 2026-12-16)
 
-Scale: 0 = harmful/no evidence, 3 = baseline-equivalent, 5 = clearly better than baseline with evidence.
+척도: 0 = 해롭거나 증거 없음, 3 = 기준선과 동등, 5 = 증거와 함께 기준선보다 확실히 좋음.
 
-| ID | Score | Evidence |
+| ID | 점수 | 증거 |
 |----|-------|----------|
-| M1 Resolution | 4/5 | 11/12 closed: #1/#8 PR #15, #2 PR #17, #3/#4 PR #18, #5 PR #13+#14, #6 PR #14, #7/#10 PR #20, #9 closed by coordinator after PR #14/#15/#16/#20, #12 PR #19. #11 was held open by design (ADR 0009 Proposed) — not 5/5 because the scope decision itself was unresolved at scoring time. **Post-final addendum (2026-12-16):** owner ratified Option A (commit `6e0d374`, ADR 0009 accepted, #11 closed as decided), so disposition is now 12/12; score rationale unchanged because deferred-surface deletion execution remains v2 work outside this run. |
-| M2 False-positive discipline | 5/5 | Every hold carries written rationale: #11 deletion (ADR 0009 + issue comment), `private:true` kept after npm-link probe (PR #17), cleanup sweep holds `addFileSubtask`/`addRisk`/`removeRisk`/`updateTaskDescription`/`getData`/`resetStore` with FR/checker reasons (PR #19), TTY-proof gap stated in transcript (PR #17), FR-23/FR-05 left partial in spec rather than edited away (PR #20). Zero silently dropped items. |
-| M3 First-attempt gates | 4/5 | Every batch's first report was gate-green (typecheck/test/checker/CI). Deductions: CLI batch's first report omitted required poteto evidence; merged-master integration exposed the store.test flake between batches (fixed PR #16 before further batches). |
-| M4 Rework loops | 3/5 | Counted coordinator follow-ups: 1 (CLI poteto evidence), 1 (integration flake dispatch). Provider-quota replacements (TUI ×2, entry ×2) are coordination overhead recorded separately in the log. Low code-rework, high environment churn. |
-| M5 Evidence completeness | 4/5 | All batch reports ended complete (gates, PRs, commits, artifact paths). Deduction: first CLI report incomplete; `metrics.md` absent from worker worktrees by design (coordinator-owned, untracked during the run), so workers could not read the metric definitions they were scored against. |
-| M6 Log fidelity | 5/5 | `procedure-log.md` entries link issue/PR/commit/dispatch for every phase and batch, including failures (quota deaths, flake, fetch error) — no silent gaps found on re-read. |
-| M7 Wall-clock | 2/5 (weak evidence) | Dispatch→done durations were not instrumented with timestamps per batch, so no speed claim vs baseline is defensible. Observed only: all batches completed within the same working session including CI waits; quota deaths added dead time of unknown length. |
-| M8 Regressions | 4/5 | No product regression merged: CI green on every PR, local full suites green after each merge (167→176→189→178 as dead tests removed). The one integration failure was test-infra flake (shared fixed temp dir), fixed in PR #16. Not 5/5 because the flake reached merged master briefly (2/3 full runs red) before detection. |
-| P1 Routing correctness | 4/5 | Playbooks cited per batch fit the work: Feature (CLI, entry, docs), Bug-fix (data-core), Refactoring (cleanup), tests-first cadence (TUI). Deduction: docs batch routed by hand under a no-subagents constraint, thinner evidence. |
-| P2 Principle usefulness | 5/5 | PR bodies tie named principles to changed decisions repeatedly: CLI batch (6 principles), data-core (6), entry continuation (4), cleanup (4), docs (4) — e.g. laziness kept `private:true`, boundary-discipline placed validation at CLI/storage boundaries, prove-it-works forced second-process disk checks. |
-| P3 Skill reuse | 5/5 | Workers invoked verify + task-link-integrity on every batch plus karpathy-guidelines, deslop, unslop, technical-writing and principle leaf skills where relevant; coordinators specs pointed at skills instead of re-specifying procedures. |
-| P4 First-use friction | 2/5 | High friction, mostly environment not guidance: free-usage quota killed 4 worker attempts, Gemini `notSignedIn`, opencode2 launch-time `--model` refused, `new-child` + `--model` refused (worktrees had to be pre-created), evaluation files absent from worker bases. pstack mechanics themselves (sheet loading, skill invocation, playbook routing) needed no correction after Phase 0. |
+| M1 해결률 | 4/5 | 11/12 닫힘: #1/#8 PR #15, #2 PR #17, #3/#4 PR #18, #5 PR #13+#14, #6 PR #14, #7/#10 PR #20, #9는 PR #14/#15/#16/#20 이후 코디네이터가 닫음, #12 PR #19. #11은 설계상 열린 상태로 보류됐다 (ADR 0009 Proposed) — 채점 시점에 범위 결정 자체가 미해결이었으므로 5/5가 아니다. **최종 후 부록 (2026-12-16):** 오너가 선택지 A를 비준했고(commit `6e0d374`, ADR 0009 accepted, #11은 결정 완료로 닫힘), 따라서 처분은 이제 12/12이다. 점수 사유는 그대로다. 연기한 표면 삭제 실행은 이번 실행 밖의 v2 작업으로 남기 때문이다. |
+| M2 오탐 판정 규율 | 5/5 | 모든 보류에는 서면 사유가 있다. #11 삭제(ADR 0009 + 이슈 댓글), npm-link 프로브 이후 유지한 `private:true`(PR #17), FR/checker 사유와 함께 보류한 정리 스윕의 `addFileSubtask`/`addRisk`/`removeRisk`/`updateTaskDescription`/`getData`/`resetStore`(PR #19), 트랜스크립트에 명시한 TTY 증명 공백(PR #17), 지우기보다 명세에 부분 상태로 남겨 둔 FR-23/FR-05(PR #20). 조용히 버린 항목은 0개다. |
+| M3 첫 시도 게이트 | 4/5 | 모든 배치의 첫 보고는 게이트를 통과했다(typecheck/test/checker/CI). 감점 요인: CLI 배치의 첫 보고에서 필수 poteto 증거가 누락됐다. 병합된 master의 통합 과정에서 배치 사이에 store.test flake가 드러났다(추가 배치 전에 PR #16으로 수정). |
+| M4 재작업 루프 | 3/5 | 셈한 코디네이터 후속 조치: 1회(CLI poteto 증거), 1회(통합 flake 디스패치). 공급자 할당량 교체(TUI ×2, entry ×2)는 로그에 별도로 기록한 조정 오버헤드다. 코드 재작업은 적고 환경 변동은 컸다. |
+| M5 증거 완성도 | 4/5 | 모든 배치 보고는 결국 완성됐다(게이트, PR, 커밋, 산출물 경로). 감점: 첫 CLI 보고가 불완전했다. `metrics.md`는 설계상 워커 워크트리에 없었고(코디네이터 소유, 실행 중 추적되지 않음), 워커는 채점 기준인 지표 정의를 읽을 수 없었다. |
+| M6 로그 충실도 | 5/5 | `procedure-log.md` 항목은 실패(quota로 인한 중단, flake, fetch 오류)를 포함해 모든 Phase와 배치마다 issue/PR/commit/dispatch를 연결한다. 다시 읽어도 조용한 공백은 찾지 못했다. |
+| M7 소요 시간 | 2/5 (약한 증거) | 디스패치→완료 소요 시간을 배치별 타임스탬프로 계측하지 않았으므로 기준선 대비 속도 주장은 방어할 수 없다. 관찰된 것은 이것뿐이다. 모든 배치가 CI 대기를 포함해 같은 작업 세션 안에 끝났고, quota 중단은 길이를 알 수 없는 대기 시간을 더했다. |
+| M8 회귀 | 4/5 | 병합된 제품 회귀는 없었다. 모든 PR에서 CI가 통과했고 각 병합 후 로컬 전체 테스트 스위트가 통과했다(죽은 테스트를 제거하면서 167→176→189→178). 유일한 통합 실패는 test-infra flake(공유 고정 임시 디렉터리)였으며 PR #16으로 수정됐다. 5/5가 아닌 이유는 flake가 탐지되기 전에 잠시 병합된 master에 도달했기 때문이다(전체 실행 2/3이 실패). |
+| P1 라우팅 정확성 | 4/5 | 배치별로 인용한 플레이북이 작업에 맞았다. Feature(CLI, entry, docs), Bug-fix(data-core), Refactoring(cleanup), tests-first 리듬(TUI). 감점: docs 배치는 서브에이전트 금지 제약 아래 수동으로 라우팅됐고 증거가 더 얇다. |
+| P2 원칙 유용성 | 5/5 | PR 본문은 명명된 원칙을 바뀐 결정에 반복적으로 연결한다. CLI 배치(원칙 6개), data-core(6개), entry 연속 작업(4개), cleanup(4개), docs(4개) — 예: laziness가 `private:true`를 유지시켰고, boundary-discipline이 검증을 CLI/storage 경계에 두었으며, prove-it-works가 두 번째 프로세스에서의 디스크 검증을 강제했다. |
+| P3 스킬 재사용 | 5/5 | 워커는 모든 배치에서 verify + task-link-integrity를 호출했고, 필요에 따라 karpathy-guidelines, deslop, unslop, technical-writing과 원칙 리프 스킬도 호출했다. 코디네이터 명세는 절차를 다시 적는 대신 스킬을 가리켰다. |
+| P4 첫 사용 마찰 | 2/5 | 마찰은 컸고 대부분 환경 때문이었지 안내 때문이 아니었다. 무료 사용량 quota가 워커 시도 4회를 중단시켰고, Gemini는 `notSignedIn`이었고, opencode2 실행 시점의 `--model`이 거부됐고, `new-child` + `--model`도 거부됐으며(워크트리를 미리 만들어야 했다), 평가 파일이 워커 베이스에 없었다. pstack 메커니즘 자체(시트 로딩, 스킬 호출, 플레이북 라우팅)는 Phase 0 이후 수정이 필요하지 않았다. |
 
-**Verdict:** poteto-mode's measurable value in this run is traceability and discipline — decomposition into verifiable units, principle-linked decisions, evidence-complete reports (P2/P3/M2/M5) — not raw speed: the Phase-0 baseline worker without poteto-mode also passed its gates first try from a detailed spec (M3 baseline 1/1), and M7 has no timing evidence to claim otherwise. Environment/tooling friction (P4: provider quota, model-selection quirks) was the largest cost and is attributable to the host setup, not to poteto guidance quality. For a first-time pstack user: worth adopting for non-trivial work, provided the model/quota path is sorted out first.
+**판정:** 이번 실행에서 poteto-mode의 측정 가능한 가치는 추적 가능성과 규율이다. 검증 가능한 단위로의 분해, 원칙과 연결된 결정, 증거가 완성된 보고(P2/P3/M2/M5)가 그것이다. 원시 속도가 아니다. poteto-mode 없이 상세 명세로 작업한 Phase 0 기준선 워커도 첫 시도에 게이트를 통과했고(M3 기준선 1/1), M7에는 달리 주장할 타이밍 증거가 없다. 환경/도구 마찰(P4: 공급자 quota, 모델 선택의 특이 동작)이 가장 큰 비용이었고 poteto 안내 품질이 아니라 호스트 설정에 귀속된다. pstack을 처음 쓰는 사용자에게는 모델/quota 경로를 먼저 정리한다면 간단하지 않은 작업에 도입할 가치가 있다.
