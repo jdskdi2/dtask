@@ -1,33 +1,10 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
 import { getStore } from '../core/store.ts';
+import { SYM_DONE, SYM_TODO, statusSym, milestoneStatusSym, riskStatusSym } from '../core/symbols.ts';
 import type { MilestoneStatus } from '../core/types.ts';
 
 const program = new Command();
-
-// Status symbols (unified: open/○  progress/◐  done/●). Use ASCII fallback if
-// the terminal font cannot render the circle glyphs.
-const SYM_TODO = '\u25CB';
-const SYM_PROGRESS = '\u25D0';
-const SYM_DONE = '\u25CF';
-
-function taskSym(status: string): string {
-  if (status === 'done') return SYM_DONE;
-  if (status === 'in-progress') return SYM_PROGRESS;
-  return SYM_TODO;
-}
-
-function milestoneSym(status: string): string {
-  if (status === 'done') return SYM_DONE;
-  if (status === 'active') return SYM_PROGRESS;
-  return SYM_TODO;
-}
-
-function riskSym(status: string): string {
-  if (status === 'closed') return SYM_DONE;
-  if (status === 'progress') return SYM_PROGRESS;
-  return SYM_TODO;
-}
 
 function fail(message: string): void {
   console.error(message);
@@ -90,7 +67,7 @@ projectCmd
     if (p.milestones.length > 0) {
       console.log('\nMilestones:');
       for (const m of p.milestones) {
-        const sym = milestoneSym(m.status);
+        const sym = milestoneStatusSym(m.status);
         console.log(`  ${sym} ${m.date}: ${m.title}`);
       }
     }
@@ -98,7 +75,7 @@ projectCmd
       console.log('\nRisks:');
       for (const r of p.risks) {
         const sev = r.severity.charAt(0).toUpperCase() + r.severity.slice(1);
-        console.log(`  ${riskSym(r.status)} ${sev}: ${r.description}`);
+        console.log(`  ${riskStatusSym(r.status)} ${sev}: ${r.description}`);
       }
     }
     if (p.taskIds.length > 0) {
@@ -106,7 +83,7 @@ projectCmd
       for (const tid of p.taskIds) {
         const t = store.getTask(tid);
         if (t) {
-          const sym = taskSym(t.status);
+          const sym = statusSym(t.status);
           console.log(`  ${sym} ${t.title} [${t.status}]`);
         }
       }
@@ -144,7 +121,7 @@ taskCmd
       return;
     }
     for (const t of tasks) {
-      const sym = taskSym(t.status);
+      const sym = statusSym(t.status);
       const tags = t.tags.length > 0 ? ` [${t.tags.join(', ')}]` : '';
       console.log(`${sym} ${t.id}  ${t.title}${tags}`);
     }
@@ -175,10 +152,9 @@ taskCmd
       fail(`Task "${id}" not found.`);
       return;
     }
-    const statusSym = taskSym(t.status);
     console.log(`# ${t.title}`);
     console.log(`ID: ${t.id}`);
-    console.log(`Status: ${statusSym} ${t.status}`);
+    console.log(`Status: ${statusSym(t.status)} ${t.status}`);
     if (t.parent) console.log(`Parent: ${t.parent}`);
     console.log(`Description: ${t.description}`);
     if (t.inlineSubtasks.length > 0) {
@@ -246,7 +222,7 @@ milestoneCmd
       return;
     }
     p.milestones.forEach((m, index) => {
-      console.log(`[${index}] ${milestoneSym(m.status)} ${m.date}: ${m.title}`);
+      console.log(`[${index}] ${milestoneStatusSym(m.status)} ${m.date}: ${m.title}`);
     });
   });
 

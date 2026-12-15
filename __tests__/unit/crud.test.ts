@@ -7,12 +7,9 @@ import {
   ensureProjectsDir,
   resolveProjectsDir,
   projectFilePath,
-  readProjectFromDisk,
   writeProjectToDisk,
-  readTaskFromDisk,
   writeTaskToDisk,
   deleteFileFromDisk,
-  listMarkdownFiles,
   loadAllFromDisk,
 } from '../../src/storage/crud.ts';
 
@@ -177,14 +174,7 @@ describe('project files on disk', () => {
     expect(raw).toContain('- [p] Medium: Designer missing');
     expect(raw).toContain('- [x] Low: Slow CI');
     expect(raw).toContain('- [[task-a]]');
-    expect(readProjectFromDisk('proj-a')).toEqual(project);
-  });
-
-  it('returns undefined for a missing file and for a file without frontmatter', () => {
-    expect(readProjectFromDisk('proj-missing')).toBeUndefined();
-
-    writeFileSync(join(dir, 'proj-broken.md'), 'just text', 'utf-8');
-    expect(readProjectFromDisk('proj-broken')).toBeUndefined();
+    expect(loadAllFromDisk().projects).toEqual([project]);
   });
 });
 
@@ -202,14 +192,7 @@ describe('task files on disk', () => {
     expect(raw).toContain('- [x] First');
     expect(raw).toContain('- [ ] Second');
     expect(raw).toContain('- [[task-child]]');
-    expect(readTaskFromDisk('task-a')).toEqual(task);
-  });
-
-  it('returns undefined for a missing file and for a malformed file', () => {
-    expect(readTaskFromDisk('task-missing')).toBeUndefined();
-
-    writeFileSync(join(dir, 'task-broken.md'), 'no frontmatter here', 'utf-8');
-    expect(readTaskFromDisk('task-broken')).toBeUndefined();
+    expect(loadAllFromDisk().tasks).toEqual([task]);
   });
 });
 
@@ -221,22 +204,13 @@ describe('deleting files', () => {
 
     deleteFileFromDisk('proj-a');
     expect(existsSync(fp)).toBe(false);
-    expect(readProjectFromDisk('proj-a')).toBeUndefined();
-    expect(listMarkdownFiles()).not.toContain('proj-a');
+    expect(loadAllFromDisk().projects).toEqual([]);
 
     expect(() => deleteFileFromDisk('proj-never-created')).not.toThrow();
   });
 });
 
 describe('listing and loading files', () => {
-  it('lists only markdown ids without their extension', () => {
-    writeProjectToDisk(makeProject());
-    writeTaskToDisk(makeTask());
-    writeFileSync(join(dir, 'notes.txt'), 'ignored', 'utf-8');
-
-    expect(listMarkdownFiles().sort()).toEqual(['proj-a', 'task-a']);
-  });
-
   it('classifies files into projects and tasks and skips unrecognized files', () => {
     writeProjectToDisk(makeProject());
     writeTaskToDisk(makeTask());
@@ -307,7 +281,7 @@ describe('listing and loading files', () => {
     });
 
     writeTaskToDisk(loaded);
-    expect(readTaskFromDisk('task-crlf')).toEqual(loaded);
+    expect(loadAllFromDisk().tasks).toEqual([loaded]);
   });
 });
 
@@ -335,15 +309,16 @@ describe('parent-child relationship through files', () => {
     });
     writeTaskToDisk(parent);
     writeTaskToDisk(child);
+    const byId = (id: string) => loadAllFromDisk().tasks.find(task => task.id === id)!;
 
-    expect(readTaskFromDisk('task-parent')!.fileSubtaskIds).toEqual(['task-child']);
-    expect(readTaskFromDisk('task-child')!.parent).toBe('task-parent');
+    expect(byId('task-parent').fileSubtaskIds).toEqual(['task-child']);
+    expect(byId('task-child').parent).toBe('task-parent');
 
     // An external edit that removes the wikilink from the parent is the real deletion.
     const parentFile = join(dir, 'task-parent.md');
     writeFileSync(parentFile, readFileSync(parentFile, 'utf-8').replace('- [[task-child]]\n', ''), 'utf-8');
-    expect(readTaskFromDisk('task-parent')!.fileSubtaskIds).toEqual([]);
+    expect(byId('task-parent').fileSubtaskIds).toEqual([]);
     // The child keeps its optimized reference until something rewrites that file.
-    expect(readTaskFromDisk('task-child')!.parent).toBe('task-parent');
+    expect(byId('task-child').parent).toBe('task-parent');
   });
 });

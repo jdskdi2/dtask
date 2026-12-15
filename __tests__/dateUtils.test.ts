@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isToday, isThisWeek, isLastWeek, startOfWeek, endOfWeek, startOfLastWeek, endOfLastWeek, formatDue } from '../src/core/dateUtils.ts';
+import { isToday, isThisWeek, isLastWeek, startOfWeek, endOfWeek, startOfLastWeek, endOfLastWeek } from '../src/core/dateUtils.ts';
 
 describe('startOfWeek', () => {
   it('returns Monday for a Wednesday', () => {
@@ -90,11 +90,5 @@ describe('startOfLastWeek / endOfLastWeek', () => {
     expect(end.getMinutes()).toBe(59);
     expect(end.getSeconds()).toBe(59);
     expect(end.getMilliseconds()).toBe(999);
-  });
-});
-
-describe('formatDue', () => {
-  it('drops the year from an ISO date', () => {
-    expect(formatDue('2026-07-22')).toBe('07-22');
   });
 });

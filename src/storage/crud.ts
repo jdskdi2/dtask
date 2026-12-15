@@ -41,26 +41,10 @@ export function projectFilePath(id: string): string {
   return join(projectsDir(), `${id}.md`);
 }
 
-export function readProjectFromDisk(id: string): Project | undefined {
-  const fp = projectFilePath(id);
-  if (!existsSync(fp)) return undefined;
-  const raw = readFileSync(fp, 'utf-8');
-  const result = parseProject(raw, id);
-  return result.project;
-}
-
 export function writeProjectToDisk(p: Project): void {
   ensureProjectsDir();
   const content = serializeProject(p);
   writeFileSync(projectFilePath(p.id), content, 'utf-8');
-}
-
-export function readTaskFromDisk(id: string): Task | undefined {
-  const fp = projectFilePath(id);
-  if (!existsSync(fp)) return undefined;
-  const raw = readFileSync(fp, 'utf-8');
-  const result = parseTask(raw, id);
-  return result.task;
 }
 
 export function writeTaskToDisk(t: Task): void {
@@ -75,12 +59,6 @@ export function deleteFileFromDisk(id: string): void {
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
-}
-
-export function listMarkdownFiles(): string[] {
-  ensureProjectsDir();
-  const files = readdirSync(projectsDir());
-  return files.filter(f => f.endsWith('.md')).map(f => f.replace(/\.md$/, ''));
 }
 
 export function loadAllFromDisk(): { projects: Project[]; tasks: Task[]; errors: ParseError[] } {

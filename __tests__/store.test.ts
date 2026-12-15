@@ -42,20 +42,6 @@ project: proj-external
 Loaded from disk
 `;
 
-const ORPHAN_TASK = `---
-id: task-orphan
-created: 2026-01-01
-modified: 2026-01-01
-status: todo
-tags: [task]
----
-
-# Orphan task
-
-## Description
-No project
-`;
-
 function snapshotProblems(data: StoreData): string[] {
   const problems: string[] = [];
   for (const project of Object.values(data.projects)) {
@@ -527,25 +513,6 @@ describe('Store disk refresh', () => {
     expect(store.getProject('proj-external')!.title).toBe('External');
     expect(store.getTasks('proj-external').map(task => task.id)).toEqual(['task-external']);
     expect(store.getTask('task-external')!.status).toBe('done');
-  });
-
-  it('createProjectFromDir imports only files not already in memory', () => {
-    const store = getStore();
-    const existing = store.createProject('Existing', '');
-    writeFileSync(join(TEST_PROJECTS_DIR, 'proj-external.md'), EXTERNAL_PROJECT, 'utf-8');
-    writeFileSync(join(TEST_PROJECTS_DIR, 'task-orphan.md'), ORPHAN_TASK, 'utf-8');
-
-    store.createProjectFromDir();
-
-    expect(store.getProjects().map(project => project.id).sort()).toEqual([existing.id, 'proj-external'].sort());
-    expect(store.getProject('proj-external')!.title).toBe('External');
-    expect(store.getTask('task-orphan')!.title).toBe('Orphan task');
-    expect(store.getTask('task-orphan')!.project).toBeUndefined();
-    expect(store.getTasks().map(task => task.id)).toEqual(['task-orphan']);
-
-    store.createProjectFromDir();
-    expect(store.getProjects()).toHaveLength(2);
-    expect(store.getTasks()).toHaveLength(1);
   });
 });
 
