@@ -1,4 +1,4 @@
-# Review issues (created 2026-12-15)
+# 검토 이슈 (2026-12-15 생성)
 
 Source: 4-angle Orca read-only review of master 6416e7c, deduplicated by coordinator into 12 items.
 
