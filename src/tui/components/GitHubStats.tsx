@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Text } from 'ink';
 import { exec } from 'child_process';
 import { colors } from '../theme.ts';
+import { SYM_DONE, SYM_PR } from '../../core/symbols.ts';
 
 interface GitHubStatsProps {
   repo: string;
@@ -34,8 +35,8 @@ export function GitHubStats({ repo, refreshKey }: GitHubStatsProps) {
 
   return (
     <Text color={colors.textMuted}>
-      {issues !== null ? <Text> ●{issues} issues</Text> : null}
-      {prs !== null ? <Text> ◆{prs} PRs</Text> : null}
+      {issues !== null ? <Text> {SYM_DONE}{issues} issues</Text> : null}
+      {prs !== null ? <Text> {SYM_PR}{prs} PRs</Text> : null}
     </Text>
   );
 }

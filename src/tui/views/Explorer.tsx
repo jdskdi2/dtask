@@ -8,12 +8,19 @@ import { projectFilePath } from '../../storage/crud.ts';
 import { DetailPanel } from '../components/DetailPanel.tsx';
 import { ProjectDetail, countProjectDetailLines } from '../components/ProjectDetail.tsx';
 import { colors } from '../theme.ts';
+import { SYM_COLLAPSED, SYM_EXPANDED } from '../../core/symbols.ts';
 
 interface ExplorerProps {
   store: Store;
   target?: { projectId: string; taskId?: string } | null;
   onTargetHandled?: () => void;
+  onTextInputChange?: (active: boolean) => void;
 }
+
+type TextInput =
+  | { mode: 'edit'; taskId: string; value: string }
+  | { mode: 'new-task'; projectId: string; value: string }
+  | { mode: 'new-project'; value: string };
 
 interface FlatItem {
   type: 'project' | 'task';
@@ -22,14 +29,20 @@ interface FlatItem {
   parentId?: string;
 }
 
-export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
+export function Explorer({ store, target, onTargetHandled, onTextInputChange }: ExplorerProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [focusIdx, setFocusIdx] = useState(0);
   const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);
   const [detailScroll, setDetailScroll] = useState(0);
-  const [editing, setEditing] = useState<{ taskId: string; value: string } | null>(null);
+  const [textInput, setTextInput] = useState<TextInput | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<FlatItem | null>(null);
   const { stdout } = useStdout();
+
+  const capturing = textInput !== null || confirmDelete !== null;
+  useEffect(() => {
+    onTextInputChange?.(capturing);
+  }, [capturing, onTextInputChange]);
+  useEffect(() => () => onTextInputChange?.(false), [onTextInputChange]);
   useSyncExternalStore(store.subscribe, store.getVersion);
 
   useEffect(() => {
@@ -93,11 +106,26 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
   }
 
   useInput((_input: string, key) => {
-    if (editing) {
-      if (key.escape) { setEditing(null); return; }
-      if (key.return) { store.updateTaskTitle(editing.taskId, editing.value); setEditing(null); return; }
-      if (key.backspace || key.delete) { setEditing(e => e ? { ...e, value: e.value.slice(0, -1) } : e); return; }
-      if (_input.length === 1 && _input >= ' ') { setEditing(e => e ? { ...e, value: e.value + _input } : e); return; }
+    if (textInput) {
+      if (key.escape) { setTextInput(null); onTextInputChange?.(false); return; }
+      if (key.return) {
+        const title = textInput.value.trim();
+        if (textInput.mode === 'edit') {
+          store.updateTaskTitle(textInput.taskId, textInput.value);
+        } else if (title) {
+          if (textInput.mode === 'new-task') {
+            store.createTask(textInput.projectId, title);
+            setExpanded(prev => new Set(prev).add(textInput.projectId));
+          } else {
+            store.createProject(title, '');
+          }
+        }
+        setTextInput(null);
+        onTextInputChange?.(false);
+        return;
+      }
+      if (key.backspace || key.delete) { setTextInput(t => t ? { ...t, value: t.value.slice(0, -1) } : t); return; }
+      if (_input.length === 1 && _input >= ' ') { setTextInput(t => t ? { ...t, value: t.value + _input } : t); return; }
       return;
     }
 
@@ -108,6 +136,7 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
         setSelectedTask(undefined);
       }
       setConfirmDelete(null);
+      onTextInputChange?.(false);
       return;
     }
 
@@ -141,20 +170,31 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
       if (item && item.type === 'task') {
         store.cycleTaskStatus(item.id);
       }
+    } else if (_input === 'N') {
+      setTextInput({ mode: 'new-project', value: '' });
+      onTextInputChange?.(true);
     } else if (_input === 'n') {
       const item = flatItems[focusIdx];
-      if (item && item.parentId) {
-        store.createTask(item.parentId, 'New task');
+      const projectId = item?.type === 'project' ? item.id : item?.parentId;
+      if (projectId) {
+        setTextInput({ mode: 'new-task', projectId, value: '' });
+        onTextInputChange?.(true);
       }
     } else if (_input === 'e') {
       const item = flatItems[focusIdx];
       if (item && item.type === 'task') {
         const task = store.getTask(item.id);
-        if (task) setEditing({ taskId: task.id, value: task.title });
+        if (task) {
+          setTextInput({ mode: 'edit', taskId: task.id, value: task.title });
+          onTextInputChange?.(true);
+        }
       }
     } else if (_input === 'd') {
       const item = flatItems[focusIdx];
-      if (item) setConfirmDelete(item);
+      if (item) {
+        setConfirmDelete(item);
+        onTextInputChange?.(true);
+      }
     } else if (key.pageUp || key.pageDown) {
       const item = flatItems[focusIdx];
       if (item && item.type === 'project') {
@@ -178,17 +218,18 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
   const twoCol = stdout.columns >= 60;
 
   return (
+    <Box flexDirection="column" flexGrow={1}>
     <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={1}>
       <Box minWidth={twoCol ? 30 : undefined} flexDirection="column" paddingX={1}>
         <Text bold color={colors.textMuted}>Project Tree</Text>
         {flatItems.length === 0 && (
-          <Text color={colors.textMuted}>No projects</Text>
+          <Text color={colors.textMuted}>No projects — press N to create a project</Text>
         )}
         {flatItems.map((item, i) => {
           if (item.type === 'project') {
             const p = store.getProject(item.id);
             const isExpanded = expanded.has(item.id);
-            const sym = isExpanded ? '\u25BC' : '\u25B6';
+            const sym = isExpanded ? SYM_EXPANDED : SYM_COLLAPSED;
             return (
               <Text key={item.id} backgroundColor={i === focusIdx ? colors.selected : undefined} color={colors.text}>
                 {'  '.repeat(item.depth)}{sym} {p?.title || item.id}
@@ -208,18 +249,6 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
         })}
       </Box>
 
-      {editing && (
-        <Box paddingX={1}>
-          <Text color={colors.primary}>edit title: {editing.value}</Text>
-          <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
-        </Box>
-      )}
-      {confirmDelete && (
-        <Box paddingX={1}>
-          <Text color={colors.danger}>Delete {confirmDelete.type} {confirmDelete.id}? y/n</Text>
-        </Box>
-      )}
-
       <Box flexGrow={1} paddingLeft={1}>
         {displayTask ? (
           <DetailPanel task={displayTask} store={store} />
@@ -237,6 +266,31 @@ export function Explorer({ store, target, onTargetHandled }: ExplorerProps) {
           </Box>
         )}
       </Box>
+    </Box>
+
+    {textInput?.mode === 'edit' && (
+      <Box paddingX={1}>
+        <Text color={colors.primary}>edit title: {textInput.value}</Text>
+        <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
+      </Box>
+    )}
+    {textInput?.mode === 'new-task' && (
+      <Box paddingX={1}>
+        <Text color={colors.primary}>new task: {textInput.value}</Text>
+        <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
+      </Box>
+    )}
+    {textInput?.mode === 'new-project' && (
+      <Box paddingX={1}>
+        <Text color={colors.primary}>new project: {textInput.value}</Text>
+        <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
+      </Box>
+    )}
+    {confirmDelete && (
+      <Box paddingX={1}>
+        <Text color={colors.danger}>Delete {confirmDelete.type} {confirmDelete.id}? y/n</Text>
+      </Box>
+    )}
     </Box>
   );
 }

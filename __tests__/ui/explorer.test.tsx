@@ -93,7 +93,7 @@ describe('Explorer', () => {
     expect(updated).toContain('done');
   });
 
-  it('n creates a new task under the focused item and renders it after a refresh of focus', async () => {
+  it('n prompts for a task title, Enter creates it with that title and Esc cancels', async () => {
     const ui = render(<Explorer store={env.store} />);
     await waitForFrame(ui, f => f.includes('Project Tree'));
     press(ui, 'right');
@@ -103,14 +103,71 @@ describe('Explorer', () => {
     await settle();
 
     press(ui, 'n');
-    await vi.waitFor(() => {
-      expect(env.store.getTasks(projectId)).toHaveLength(3);
-    });
-    expect(env.store.getTasks(projectId).some(task => task.title === 'New task')).toBe(true);
+    await waitForFrame(ui, f => f.includes('new task'));
+    press(ui, 'escape');
+    await settle();
+    expect(env.store.getTasks(projectId)).toHaveLength(2);
 
+    press(ui, 'n');
+    await waitForFrame(ui, f => f.includes('new task'));
+    for (const ch of 'Ship it') ui.stdin.write(ch);
+    await settle();
+    press(ui, 'enter');
+    await vi.waitFor(() => {
+      expect(env.store.getTasks(projectId).some(task => task.title === 'Ship it')).toBe(true);
+    });
+    expect(env.store.getTasks(projectId).some(task => task.title === 'New task')).toBe(false);
+
+    const withNewTask = await waitForFrame(ui, f => f.includes('○ Ship it'));
+    expect(withNewTask).toContain('Ship it');
+  });
+
+  it('n on a focused project row also prompts for a task in that project', async () => {
+    const ui = render(<Explorer store={env.store} />);
+    await waitForFrame(ui, f => f.includes('▼ Team') || f.includes('▶ Team'));
+    await settle();
+
+    press(ui, 'n');
+    await waitForFrame(ui, f => f.includes('new task'));
+    for (const ch of 'Kickoff') ui.stdin.write(ch);
+    await settle();
+    press(ui, 'enter');
+    await vi.waitFor(() => {
+      expect(env.store.getTasks(projectId).some(task => task.title === 'Kickoff')).toBe(true);
+    });
+  });
+
+  it('N prompts for a project name and Enter creates the project', async () => {
+    const ui = render(<Explorer store={env.store} />);
+    await waitForFrame(ui, f => f.includes('Project Tree'));
+
+    press(ui, 'N');
+    await waitForFrame(ui, f => f.includes('new project'));
+    for (const ch of 'Delta') ui.stdin.write(ch);
+    await settle();
+    press(ui, 'enter');
+    await vi.waitFor(() => {
+      expect(env.store.getProjects().some(p => p.title === 'Delta')).toBe(true);
+    });
+  });
+
+  it('typing q while editing a title appends it instead of acting as a shortcut', async () => {
+    const ui = render(<Explorer store={env.store} />);
+    await waitForFrame(ui, f => f.includes('Project Tree'));
+    press(ui, 'right');
+    await waitForFrame(ui, f => f.includes('Write tests'));
+    await settle();
     press(ui, 'j');
-    const withNewTask = await waitForFrame(ui, f => f.includes('New task'));
-    expect(withNewTask).toContain('○ New task');
+    await settle();
+    press(ui, 'e');
+    await waitForFrame(ui, f => f.includes('edit title:'));
+
+    ui.stdin.write('q');
+    await settle();
+    press(ui, 'enter');
+    await vi.waitFor(() => {
+      expect(env.store.getTask(taskId)?.title).toBe('Write testsq');
+    });
   });
 
   it('target prop expands the project, selects the task and reports it as handled', async () => {

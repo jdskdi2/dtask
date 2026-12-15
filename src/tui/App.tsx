@@ -18,9 +18,16 @@ export function App() {
   const [searchActive, setSearchActive] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocusIdx, setSearchFocusIdx] = useState(0);
+  const [textCapture, setTextCapture] = useState(false);
   const [pendingTarget, setPendingTarget] = useState<{ projectId: string; taskId?: string } | null>(null);
   const store = getStore();
   useSyncExternalStore(store.subscribe, store.getVersion);
+
+  const loadErrors = store.getLoadErrors();
+  const loadError = loadErrors[0];
+  const errorMessage = loadError
+    ? `${loadError.file}: ${loadError.message}${loadErrors.length > 1 ? ` (+${loadErrors.length - 1} more)` : ''}`
+    : undefined;
 
   const searchResults = useMemo(() => {
     if (!searchActive) return [];
@@ -39,7 +46,7 @@ export function App() {
 
   useInput((_input: string, key) => {
     if (showHelp) {
-      if (key.escape) {
+      if (key.escape || _input === '?') {
         setShowHelp(false);
       }
       return;
@@ -51,7 +58,9 @@ export function App() {
         return;
       }
       if (key.return) {
-        const selected = searchResults[searchFocusIdx];
+        const selected = searchResults.length > 0
+          ? searchResults[Math.min(searchFocusIdx, searchResults.length - 1)]
+          : undefined;
         if (selected) {
           if (selected.type === 'task') {
             setPendingTarget({ projectId: selected.projectId!, taskId: selected.id });
@@ -68,29 +77,21 @@ export function App() {
         return;
       }
       if (key.downArrow || _input === 'j') {
-        setSearchFocusIdx(i => {
-          if (i >= searchResults.length - 1) return i;
-          const cur = searchResults[i];
-          const nxt = searchResults[i + 1];
-          if (cur && nxt && cur.type !== nxt.type) return i;
-          return i + 1;
-        });
+        setSearchFocusIdx(i => Math.min(i + 1, Math.max(searchResults.length - 1, 0)));
         return;
       }
       if (key.upArrow || _input === 'k') {
-        setSearchFocusIdx(i => {
-          if (i <= 0) return 0;
-          const cur = searchResults[i];
-          const prev = searchResults[i - 1];
-          if (cur && prev && cur.type !== prev.type) return i;
-          return i - 1;
-        });
+        setSearchFocusIdx(i => Math.max(i - 1, 0));
         return;
       }
       if (_input.length === 1 && _input >= ' ') {
         setSearchQuery(q => q + _input);
         setSearchFocusIdx(0);
       }
+      return;
+    }
+
+    if (textCapture) {
       return;
     }
 
@@ -138,7 +139,11 @@ export function App() {
         <Box flexGrow={1}>
           <Dashboard
             store={store}
-            onSelectProject={() => setView('explorer')}
+            onSelectProject={(projectId, taskId) => {
+              setPendingTarget(taskId ? { projectId, taskId } : { projectId });
+              setView('explorer');
+            }}
+            onTextInputChange={setTextCapture}
           />
         </Box>
       ) : (
@@ -147,6 +152,7 @@ export function App() {
             store={store}
             target={pendingTarget}
             onTargetHandled={handleTargetHandled}
+            onTextInputChange={setTextCapture}
           />
         </Box>
       )}
@@ -154,6 +160,7 @@ export function App() {
       <StatusBar
         view={view}
         searchActive={searchActive}
+        errorMessage={errorMessage}
       />
     </Box>
   );

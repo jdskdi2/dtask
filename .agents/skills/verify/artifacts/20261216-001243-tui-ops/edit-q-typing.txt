@@ -1,0 +1,13 @@
+ DTASK  Explorer  search: /
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ Project Tree
+ ▼ Alpha Project                   Write parser tests
+   ◐ Write parser tests [focus]
+   ● Review dashboard []           ◐ in-progress  created: 2026-01-01  modified: 2026-12-16
+
+                                    [focus]
+
+                                   Cover frontmatter parsing
+
+ edit title: Write parser testsqr  (Enter 저장 / Esc 취소)
+ Tab:Switch  ↑↓/jk:Navigate  ←/h→/l:Fold  Space:Status  e:Edit  d:Delete  /:Search  N/n:New

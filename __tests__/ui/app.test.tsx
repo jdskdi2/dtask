@@ -1,8 +1,12 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'ink-testing-library';
+import { getStore, resetStore } from '../../src/core/store.ts';
 import { App } from '../../src/tui/App.tsx';
 import {
   press,
+  settle,
   setupTestEnv,
   teardownTestEnv,
   typeText,
@@ -99,6 +103,68 @@ describe('App integration', () => {
     const closed = await waitForFrame(ui, f => !f.includes('Keyboard Shortcuts'));
     expect(closed).toContain('Alpha Task');
     expect(closed).toContain('Tab:Switch');
+
+    typeText(ui, '?');
+    await waitForFrame(ui, f => f.includes('Keyboard Shortcuts'));
+    typeText(ui, '?');
+    const toggled = await waitForFrame(ui, f => !f.includes('Keyboard Shortcuts'));
+    expect(toggled).toContain('Alpha Task');
+    expect(toggled).not.toContain('\\u2194');
+    expect(toggled).not.toContain('\\u2191');
+  });
+
+  it('help renders real arrow glyphs and lists the creation keys', async () => {
+    const ui = render(<App />);
+    await waitForFrame(ui, f => f.includes('Alpha Task'));
+
+    typeText(ui, '?');
+    const help = await waitForFrame(ui, f => f.includes('Keyboard Shortcuts'));
+    expect(help).toContain('↔');
+    expect(help).toContain('↑↓');
+    expect(help).toContain('←');
+    expect(help).toContain('→');
+    expect(help).not.toContain('\\u2194');
+    expect(help).not.toContain('\\u2191');
+    expect(help).toContain('New project');
+  });
+
+  it('typing q/r while editing a title goes to the editor instead of global shortcuts', async () => {
+    const alphaTask = env.store.getTasks()[0];
+    const ui = render(<App />);
+    await waitForFrame(ui, f => f.includes('Alpha Task'));
+
+    press(ui, 'tab');
+    await waitForFrame(ui, f => f.includes('Project Tree'));
+    press(ui, 'right');
+    await waitForFrame(ui, f => f.includes('Alpha Task'));
+    press(ui, 'down');
+    await settle();
+    press(ui, 'e');
+    await waitForFrame(ui, f => f.includes('edit title:'));
+
+    ui.stdin.write('q');
+    await settle();
+    ui.stdin.write('r');
+    await settle();
+    const stillEditing = await waitForFrame(ui, f => f.includes('edit title:'));
+    expect(stillEditing).toContain('Explorer');
+    expect(env.store.getTask(alphaTask!.id)?.title).toBe('Alpha Task');
+
+    press(ui, 'enter');
+    await vi.waitFor(() => {
+      expect(env.store.getTask(alphaTask!.id)?.title).toBe('Alpha Taskqr');
+    });
+  });
+
+  it('shows load errors from malformed files in the status bar instead of hiding them', async () => {
+    writeFileSync(join(env.dir, 'proj-broken.md'), 'tags: [project]\nno frontmatter here\n', 'utf8');
+    resetStore();
+    env.store = getStore();
+
+    const ui = render(<App />);
+    const frame = await waitForFrame(ui, f => f.includes('ERROR'));
+    expect(frame).toContain('proj-broken');
+    expect(frame).toContain('no frontmatter found');
   });
 
   it('/ activates search, typed characters filter matches, and Escape clears the query', async () => {

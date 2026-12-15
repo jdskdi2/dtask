@@ -1,0 +1,5 @@
+ DTASK  Explorer  search: /
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ Project Tree
+ ▶ Alpha Project
+ Tab:Switch  ↑↓/jk:Navigate  ←/h→/l:Fold  Space:Status  e:Edit  d:Delete  /:Search  N/n:New

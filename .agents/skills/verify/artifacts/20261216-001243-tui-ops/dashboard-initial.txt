@@ -1,0 +1,19 @@
+ DTASK  Dashboard  search: /
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ Projects Alpha Project
+
+     tasks: 0/2                                   │ Milestones (1)
+                                                    ○ 2026-02-01: Ship alpha
+
+                                                    Risks (0)
+                                                      No risks
+
+
+  Today (1)                             │ Upcoming / In Progress (by DueDate) (2)
+   ◐ Review dashboard                      ○ Write parser tests
+  This Week (1)                            ◐ Review dashboard
+   ◐ Review dashboard
+  Last Week (0)
+    No tasks
+
+ Tab:Switch  ↑↓/jk:Navigate  Space:Status  Enter:Open  r:Refresh  /:Search  N:New project
