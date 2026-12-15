@@ -32,7 +32,17 @@ npm run cli -- task show <taskId>
 npm run cli -- task status <taskId> in-progress
 ```
 
-`project show`: 제목/ID/설명/시각/마일스톤/작업. `task show`: 제목/ID/상태/부모/설명/인라인·파일 하위. `task status`는 `todo`, `in-progress`, `done`만.
+`project show`: 제목/ID/설명/시각/마일스톤/리스크/작업. `task show`: 제목/ID/상태/부모/설명/인라인·파일 하위. `task status`는 `todo`, `in-progress`, `done`만.
+
+마일스톤과 인라인 하위 작업도 CLI로 다룰 수 있습니다.
+
+```bash
+npm run cli -- milestone add <projectId> 2026-08-15 "베타 출시"
+npm run cli -- milestone list <projectId>
+npm run cli -- milestone update <projectId> 0 active
+npm run cli -- subtask add <taskId> "하위 작업"
+npm run cli -- subtask toggle <taskId> 0
+```
 
 ## 정리
 

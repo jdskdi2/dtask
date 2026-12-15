@@ -1,6 +1,6 @@
 # Markdown 데이터 형식
 
-모든 데이터는 프로젝트 루트의 `projects/` 아래. 각 파일은 YAML frontmatter + Markdown 본문. Obsidian으로 열거나 아무 텍스트 편집기로 수정 가능. 파일명 `{type}-{id8}.md`, 예 `proj-a1b2c3.md`, `task-d4e5f6.md`.
+모든 데이터는 데이터 디렉터리 아래(`DTASK_PROJECTS_DIR` 환경변수 > 이미 존재하는 `./projects` > `$XDG_CONFIG_HOME/dtask/projects` 또는 `~/.config/dtask/projects`). 각 파일은 YAML frontmatter + Markdown 본문. Obsidian으로 열거나 아무 텍스트 편집기로 수정 가능. 파일명 `{type}-{id8}.md`, 예 `proj-a1b2c3.md`, `task-d4e5f6.md`.
 
 ## 공통 frontmatter
 

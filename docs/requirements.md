@@ -114,7 +114,7 @@ dtask task list <projectId>                       # 태스크 목록 확인
 | ID | 요구사항 | 설명 |
 |----|---------|------|
 | NFR-01 | Obsidian 호환 | 생성된 markdown 파일이 Obsidian에서 열리고 편집 가능해야 함 |
-| NFR-02 | 파일 저장소 | 모든 데이터는 프로젝트 루트의 markdown 파일로 저장 (git-friendly) |
+| NFR-02 | 파일 저장소 | 모든 데이터는 markdown 파일로 저장 (git-friendly). 데이터 디렉터리는 `DTASK_PROJECTS_DIR` 환경변수가 있으면 그 경로, 없으면 이미 존재하는 `./projects`, 그 외에 `$XDG_CONFIG_HOME/dtask/projects` (없으면 `~/.config/dtask/projects`) 순으로 결정한다 |
 | NFR-03 | 자동 저장 | 모든 변경사항은 즉시 디스크에 기록 |
 | NFR-04 | 외부 의존성 최소화 | UI 프레임워크 외 외부 라이브러리 사용 최소화 |
 | NFR-05 | 실행 단순성 | 빌드 없이 tsx로 직접 실행 가능해야 함 |
@@ -137,6 +137,7 @@ dtask task list <projectId>                       # 태스크 목록 확인
 
 모든 데이터는 Obsidian 호환 markdown 파일로 저장된다.
 파일은 frontmatter(YAML)와 본문(markdown)으로 구성된다.
+데이터 디렉터리는 `DTASK_PROJECTS_DIR` 환경변수가 있으면 그 경로를, 없으면 이미 존재하는 `./projects`를, 그 외에 `$XDG_CONFIG_HOME/dtask/projects`(없으면 `~/.config/dtask/projects`)를 사용한다.
 
 **project.md:**
 
@@ -284,15 +285,15 @@ open ──→ progress ──→ closed
 │  ┌──────────────────────┬────────────────────────────────┐ │
 │  │ Project Cards (left) │ Task Sections (right)           │ │
 │  │ ▼ Web                │ In Progress (2)                 │ │
-│  │   Mobile             │  ● 홈페이지 [feature]           │ │
-│  │   Backend            │  ● 로그인 [bugfix]              │ │
+│  │   Mobile             │  ◐ 홈페이지 [feature]           │ │
+│  │   Backend            │  ◐ 로그인 [bugfix]              │ │
 │  │   Blog               │ ──────────────                  │ │
 │  │  ○ 07-15 기획 완료   │ Upcoming (3)                    │ │
 │  │  ○ 07-30 알파 출시   │  ○ API 문서 [docs]             │ │
-│  │  □ High: API 의존성  │ Done This Week (1)              │ │
-│  │                      │  ✓ 회원가입                     │ │
+│  │  ○ High: API 의존성  │ Done This Week (1)              │ │
+│  │                      │  ● 회원가입                     │ │
 │  └──────────────────────┴────────────────────────────────┘ │
-│  (≥80 cols: 2-col / <80 cols: 1-col collapse)               │
+│  (≥72 cols: 2-col / <72 cols: 1-col collapse)               │
 ├─ Footer (1 line) ──────────────────────────────────────────┤
 │ Tab:Switch  ↑↓/jk:Navigate  Space:Status  Enter:Open  r:Refresh  /:Search│  ← Footer
 └─────────────────────────────────────────────────────────────┘
@@ -300,7 +301,7 @@ open ──→ progress ──→ closed
 
 - **Header**: 상단 1줄, 배경 채움 없음. 좌측에 SW 제목 `DTASK`를 포인트 색(`secondary`)으로, 그 우측에 활성 뷰 탭 이름(Dashboard/Explorer)을 `textMuted`로 표시. 검색 모드는 `search> ` 프롬프트를 `textMuted`로 표시.
 - **Footer**: 하단 1줄, Content와 `border` 상단 룰로 분리. 에러는 `danger`로 표시.
-- **Content**: Dashboard / Explorer / Help 중 하나. width ≥ 80일 때 Dashboard 2-col(좌 project cards / 우 task sections), < 80일 때 1-col로 collapse. Explorer는 width ≥ 60일 때 tree(좌)+detail(우), < 60일 때 detail이 tree 아래로 stack.
+- **Content**: Dashboard / Explorer / Help 중 하나. width ≥ 72일 때 Dashboard 2-col(좌 project cards / 우 task sections), < 72일 때 1-col로 collapse. Explorer는 width ≥ 60일 때 tree(좌)+detail(우), < 60일 때 detail이 tree 아래로 stack.
 
 **Search mode일 때 (같은 Header 위치):**
 
@@ -310,8 +311,8 @@ open ──→ progress ──→ closed
 ├─ Content ──────────────────────────────────────────────────┤
 │ ┌─────────────────────────────────────────────────────────┐ │
 │ │ Tasks (3)                                               │ │
-│ │  ● Web/API 문서                    ● todo               │ │
-│ │  ● Web/API 설계                   ● in-progress         │ │
+│ │  ○ Web/API 문서                    ○ todo               │ │
+│ │  ◐ Web/API 설계                   ◐ in-progress         │ │
 │ │  ○ Backend/API 서버 구축           ● todo               │ │
 │ │ Projects (1)                                            │ │
 │ │  ○ Web                          "api" in description    │ │
@@ -345,30 +346,25 @@ open ──→ progress ──→ closed
 
 ### 5.3 심볼
 
-**Milestone:**
-- `✓` = 완료
-- `●` = 진행중
-- `○` = 예정
+Task, Milestone, Risk는 같은 3단계 심볼을 쓴다 (`src/core/symbols.ts` 기준).
 
-**Task status:**
-- `●` todo
-- `●` in-progress
-- `✓` done
-
-**Risk status:**
-- `□` = open
-- `▶` = progress
-- `✔` = closed
+| 단계 | Task | Milestone | Risk |
+|------|------|-----------|------|
+| `○` | todo | future | open |
+| `◐` | in-progress | active | progress |
+| `●` | done | done | closed |
 
 **Project folder:**
 - `▼` = 펼쳐짐
 - `▶` = 접힘
 
+GitHub PR 개수는 `◆`로 표시한다.
+
 ### 5.4 Dashboard 뷰 구성
 
 Dashboard는 **프로젝트 개요 + 태스크 현황**을 한눈에 보여준다.
-화면은 2×2 grid(위 2칸 / 아래 2칸)로 구성되며, 좌우 비율 4:6, 상하 비율 3:7이다.
-width ≥ 80일 때 2-col(좌우 나란히), < 80일 때 1-col로 collapse된다.
+화면은 2×2 grid(위 2칸 / 아래 2칸)로 구성되며, 위쪽 좌우 비율은 5:5, 아래쪽 좌우 비율은 4:6, 상하 비율은 3:7이다.
+width ≥ 72일 때 2-col(좌우 나란히), < 72일 때 1-col로 collapse된다.
 각 칸은 사각 카드 테두리 없이, 좌우 칸 사이에 세로 구분선만 그린다.
 
 #### 위쪽 왼쪽: Project List
@@ -381,7 +377,7 @@ width ≥ 80일 때 2-col(좌우 나란히), < 80일 때 1-col로 collapse된다
 
 - 선택된 프로젝트의 Milestones와 Risks 표시
   - Milestones: `○ 07-25 Catalog` 형태 (심볼 + 날짜 + 제목)
-  - Risks: `□ High: 결제 API 의존성` 형태 (심볼 + Severity + 설명)
+  - Risks: `○ High: 결제 API 의존성` 형태 (심볼 + Severity + 설명)
 
 #### 아래쪽 왼쪽: Today / This Week / Last Week
 
@@ -421,8 +417,8 @@ Explorer는 **좌측 트리 + 우측 상세 패널**로 구성된다.
   - d: 선택한 태스크/프로젝트 삭제 (확인 프롬프트)
 - **DetailPanel** (우측)
   - 태스크 선택시: 제목, 상태, 설명, 서브태스크 (체크박스), wikilink 참조
-  - 프로젝트 선택시: 설명, 마일스톤 목록 (`○/●/✓`), 리스크 목록 (`□/▶/✔`), 태스크 목록
-  - e: 인라인 편집 모드 (제목 또는 설명)
+  - 프로젝트 선택시: 설명, 마일스톤 목록 (`○/◐/●`), 리스크 목록 (`○/◐/●`), 태스크 목록
+  - e: 인라인 편집 모드 (제목만. 설명 편집은 TUI에서 아직 지원하지 않는다)
 
 ### 5.6 CLI 명령어 형식
 
@@ -454,19 +450,19 @@ $ dtask subtask toggle <taskId> <index>
 | 기능 | TUI Dashboard | TUI Explorer | CLI |
 |------|:---:|:---:|:---:|
 | 프로젝트 목록 조회 | ✅ 좌측 리스트 | ✅ 트리 형태 | ✅ |
-| 프로젝트 생성 | ✅ | ✅ | ✅ |
+| 프로젝트 생성 | ✅ N 키 | ✅ N 키 | ✅ |
 | 프로젝트 삭제 | ❌ | ✅ 키맵 d | ✅ |
-| 프로젝트 상세 조회 | ✅ 우측 pane (milestones + risks) | ✅ 상세 패널 | ✅ |
+| 프로젝트 상세 조회 | ✅ 우측 pane (milestones + risks) | ✅ 상세 패널 | ✅ risks 포함 |
 | 태스크 목록 조회 | ✅ 섹션별 분류 | ✅ 트리 내 표시 | ✅ |
 | 태스크 생성 | ❌ | ✅ 인라인 프롬프트 | ✅ |
-| 태스크 상태 변경 | ✅ Space | ✅ Space | ✅ |
+| 태스크 상태 변경 | ✅ Space (선택된 태스크) | ✅ Space | ✅ |
 | 태스크 삭제 | ❌ | ✅ 키맵 d | ✅ |
 | 태스크 상세 조회 | ❌ | ✅ 상세 패널 | ✅ |
 | 마일스톤 조회 | ✅ 우측 pane | ✅ 프로젝트 선택시 | ✅ |
 | 마일스톤 상태 변경 | ❌ | ❌ | ✅ |
-| 리스크 조회 | ✅ 우측 pane | ✅ 프로젝트 선택시 | ❌ |
-| 리스크 추가/삭제 | ❌ | ❌ | ❌ (Code only) |
-| 인라인 편집 | ❌ | ✅ e 키 | ❌ |
+| 리스크 조회 | ✅ 우측 pane | ✅ 프로젝트 선택시 | ✅ `project show` (읽기 전용) |
+| 리스크 추가/삭제 | ❌ | ❌ | ❌ (store API만 존재) |
+| 인라인 편집 | ❌ | ✅ e 키 (제목만) | ❌ |
 | 외부 편집기 | ❌ | ✅ Ctrl+E | ❌ |
 | 검색 | ✅ | ✅ | ❌ |
 | 도움말 | ✅ ? 키 | ✅ ? 키 | ✅ --help |
@@ -479,7 +475,7 @@ $ dtask subtask toggle <taskId> <index>
 |------|------|
 | 런타임 | Node.js 18+ |
 | 언어 | TypeScript 5 (strict mode) |
-| TUI 프레임워크 | Ink v7 + React 18 |
+| TUI 프레임워크 | Ink v7 + React 19 (`^19.2.0`, package.json 기준) |
 | CLI 프레임워크 | commander |
 | 테스트 | vitest |
 | 실행 | tsx (build 불필요) |
@@ -495,7 +491,7 @@ $ dtask subtask toggle <taskId> <index>
 
 | 상황 | 대응 |
 |------|------|
-| projects/ 디렉토리 없음 | 최초 실행시 자동 생성 |
+| 데이터 디렉터리 없음 | 결정된 디렉터리(`DTASK_PROJECTS_DIR` > 기존 `./projects` > `$XDG_CONFIG_HOME/dtask/projects` 또는 `~/.config/dtask/projects`)를 최초 로드시 자동 생성 |
 | md 파일 형식 오류 | 에러 메시지를 StatusBar에 표시, 해당 파일 스킵 |
 | 존재하지 않는 task 참조 (broken wikilink) | 흐리게 표시 |
 | 긴 경로/파일명 | Windows MAX_PATH 대비 (260자 제한) |

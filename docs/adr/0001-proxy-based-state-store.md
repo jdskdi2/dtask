@@ -6,6 +6,8 @@ decision-makers: [Doo]
 
 # Proxy 기반 상태 관리 스토어
 
+> Correction note (2026-12-16): Superseded by [0010](0010-closure-store-commit-model.md). No Proxy store exists in `src/core/store.ts`. The store is a closure object returned by `createStore()`, with a listener set plus a version counter behind `subscribe`/`getVersion` for `useSyncExternalStore`. React is `^19.2.0` in package.json, not 18. The body below is kept as the original proposal record.
+
 ## Context and Problem Statement
 
 dtask는 Ink v7 + React 18 기반 TUI 태스크 매니저로, 전체 화면 상태(프로젝트 목록, 태스크 트리, 검색 결과 등)를 관리해야 한다.

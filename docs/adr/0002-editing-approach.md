@@ -6,6 +6,8 @@ decision-makers: [Doo]
 
 # 편집 방식 — 인라인 편집과 외부 편집기 병행
 
+> Correction note (2026-12-16): `src/tui/views/ExplorerView.tsx` and a `TextInput` component in `DetailPanel.tsx` do not exist. `src/tui/views/Explorer.tsx` handles `e` (title edit only, via `store.updateTaskTitle`) and Ctrl+E (via `spawnSync` plus `refreshFromDisk`). `src/tui/components/DetailPanel.tsx` is display only. The store has `updateTaskDescription`, but no TUI description edit UI exists yet (FR-23 remains partial). The inline plus external editor direction below is unchanged.
+
 ## Context and Problem Statement
 
 dtask는 터미널 기반 태스크 매니저로, 사용자가 태스크의 제목, 설명, 상태를 빠르게 수정할 수 있어야 한다.
