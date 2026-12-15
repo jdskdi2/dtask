@@ -1,0 +1,90 @@
+# CLI round-trip verification: unknown content survives task status mutation
+run-id: 20261215-234700-cli-roundtrip
+feature: cli-project-task-crud (task-status, task-show)
+entry point: CLI (npx tsx src/cli/index.ts) with fresh DTASK_PROJECTS_DIR
+DTASK_PROJECTS_DIR=/tmp/tmp.qP7oRnEHtC
+
+## Seed file (copy: task-before.md)
+$ cat $DTASK_PROJECTS_DIR/task-roundtrip.md
+---
+id: task-roundtrip
+created: 2026-01-01
+modified: 2026-01-01
+status: todo
+tags: [task]
+aliases:
+  - cli-preserved
+cssclasses: [wide]
+---
+# CLI Roundtrip Task
+
+## Description
+Seeded task description
+
+## Subtasks
+- [ ] Known inline subtask
+
+## Notes
+- [x] not an inline subtask
+- 2026-09-09: not a milestone
+- [[ghost-child]]
+
+## Before mutation: second process reads seeded state
+$ npx tsx src/cli/index.ts task show task-roundtrip
+# CLI Roundtrip Task
+ID: task-roundtrip
+Status: ○ todo
+Description: Seeded task description
+
+Subtasks:
+  ○ Known inline subtask
+[exit=0]
+
+## Mutation
+$ npx tsx src/cli/index.ts task status task-roundtrip done
+Updated task task-roundtrip → done
+[exit=0]
+
+## File on disk after mutation (copy: task-after.md)
+$ cat $DTASK_PROJECTS_DIR/task-roundtrip.md
+---
+id: task-roundtrip
+created: 2026-01-01
+modified: 2026-12-15
+status: done
+tags: [task]
+completedAt: 2026-12-15T14:46:11.257Z
+aliases:
+  - cli-preserved
+cssclasses: [wide]
+---
+
+# CLI Roundtrip Task
+
+## Description
+Seeded task description
+
+## Subtasks
+- [ ] Known inline subtask
+
+## Notes
+- [x] not an inline subtask
+- 2026-09-09: not a milestone
+- [[ghost-child]]
+
+## After mutation: independent second process reads new state
+$ npx tsx src/cli/index.ts task show task-roundtrip
+# CLI Roundtrip Task
+ID: task-roundtrip
+Status: ● done
+Description: Seeded task description
+
+Subtasks:
+  ○ Known inline subtask
+[exit=0]
+
+## Assertions
+PASS unknown frontmatter preserved
+PASS unknown section preserved verbatim
+PASS known task fields updated and known subtask kept
+PASS unknown checklist did not leak into Subtasks

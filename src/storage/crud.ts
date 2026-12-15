@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Project, Task } from '../core/types.ts';
-import { parseProject, parseTask, serializeProject, serializeTask, detectFileType } from './parser.ts';
+import { parseProject, parseTask, serializeProject, serializeTask, detectFileType, type ParseError } from './parser.ts';
 
 function projectsDir(): string {
   return process.env.DTASK_PROJECTS_DIR || 'projects';
@@ -59,12 +59,13 @@ export function listMarkdownFiles(): string[] {
   return files.filter(f => f.endsWith('.md')).map(f => f.replace(/\.md$/, ''));
 }
 
-export function loadAllFromDisk(): { projects: Project[]; tasks: Task[] } {
+export function loadAllFromDisk(): { projects: Project[]; tasks: Task[]; errors: ParseError[] } {
   ensureProjectsDir();
   const dir = projectsDir();
   const files = readdirSync(dir).filter(f => f.endsWith('.md'));
   const projects: Project[] = [];
   const tasks: Task[] = [];
+  const errors: ParseError[] = [];
 
   for (const file of files) {
     const fp = join(dir, file);
@@ -74,12 +75,14 @@ export function loadAllFromDisk(): { projects: Project[]; tasks: Task[] } {
 
     if (type === 'project') {
       const result = parseProject(raw, id);
+      errors.push(...result.errors);
       if (result.project) projects.push(result.project);
     } else if (type === 'task') {
       const result = parseTask(raw, id);
+      errors.push(...result.errors);
       if (result.task) tasks.push(result.task);
     }
   }
 
-  return { projects, tasks };
+  return { projects, tasks, errors };
 }

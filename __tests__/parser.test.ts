@@ -441,6 +441,137 @@ describe('generateId', () => {
   });
 });
 
+describe('round-trip preservation', () => {
+  it('preserves unknown project frontmatter and sections verbatim', () => {
+    const content = `---
+id: proj-obsidian
+created: 2026-01-01
+modified: 2026-01-02
+tags: [project]
+aliases:
+  - roadmap
+cssclasses: [wide]
+---
+# Obsidian Project
+
+## Description
+Known description
+
+## Notes
+Loose note
+
+- [ ] 2026-09-09: not a milestone
+- 2026-09-10: not a change
+- [ ] High: not a risk
+- [[ghost-task]]
+
+## Milestones
+- [ ] 2026-02-01: Ship
+- [x] 2026-01-15: Plan
+`;
+
+    const parsed = parseProject(content, 'proj-obsidian').project!;
+    expect(parsed.description).toBe('Known description');
+    expect(parsed.milestones).toEqual([
+      { date: '2026-02-01', title: 'Ship', status: 'future' },
+      { date: '2026-01-15', title: 'Plan', status: 'done' },
+    ]);
+    expect(parsed.milestoneChanges).toEqual([]);
+    expect(parsed.risks).toEqual([]);
+    expect(parsed.taskIds).toEqual([]);
+    expect(parsed.preserved).toEqual({
+      frontmatter: ['aliases:', '  - roadmap', 'cssclasses: [wide]'],
+      sections: [
+        '## Notes\nLoose note\n\n- [ ] 2026-09-09: not a milestone\n- 2026-09-10: not a change\n- [ ] High: not a risk\n- [[ghost-task]]',
+      ],
+    });
+
+    const serialized = serializeProject(parsed);
+    expect(serialized).toContain('aliases:\n  - roadmap\ncssclasses: [wide]');
+    expect(serialized).toContain('## Notes\nLoose note');
+    const reparsed = parseProject(serialized, 'proj-obsidian').project!;
+    expect(reparsed).toEqual(parsed);
+    expect(serializeProject(reparsed)).toBe(serialized);
+  });
+
+  it('preserves unknown task content and does not parse it as subtasks', () => {
+    const content = `---
+id: task-obsidian
+created: 2026-01-01
+modified: 2026-01-02
+status: in-progress
+tags: [task]
+aliases: [keep-me]
+---
+# Obsidian Task
+
+## Notes
+- [x] fake inline
+- [[fake-child]]
+
+## Description
+Known task description
+
+## Subtasks
+- [ ] Real inline
+- [[real-child]]
+`;
+
+    const parsed = parseTask(content, 'task-obsidian').task!;
+    expect(parsed.description).toBe('Known task description');
+    expect(parsed.inlineSubtasks).toEqual([{ text: 'Real inline', done: false }]);
+    expect(parsed.fileSubtaskIds).toEqual(['real-child']);
+    expect(parsed.preserved).toEqual({
+      frontmatter: ['aliases: [keep-me]'],
+      sections: ['## Notes\n- [x] fake inline\n- [[fake-child]]'],
+    });
+    expect(parseTask(content.replace(/\n/g, '\r\n'), 'task-obsidian')).toEqual({ task: parsed, errors: [] });
+
+    const serialized = serializeTask(parsed);
+    expect(serialized).toContain('aliases: [keep-me]');
+    expect(serialized).toContain('## Notes\n- [x] fake inline\n- [[fake-child]]');
+    const reparsed = parseTask(serialized, 'task-obsidian').task!;
+    expect(reparsed).toEqual(parsed);
+    expect(serializeTask(reparsed)).toBe(serialized);
+  });
+
+  it('scopes known section patterns to their own sections', () => {
+    const task = parseTask(
+      '---\nid: task-scope\nstatus: todo\ntags: [task]\n---\n\n# Scope\n\n## Description\n- [ ] not subtask\n- [[not-link]]\n\n## Subtasks\n- [x] Real\n',
+      'task-scope',
+    ).task!;
+    expect(task.inlineSubtasks).toEqual([{ text: 'Real', done: true }]);
+    expect(task.fileSubtaskIds).toEqual([]);
+
+    const project = parseProject(
+      '---\nid: proj-scope\ntags: [project]\n---\n\n# Scope\n\n## Description\n- [ ] 2026-01-01: fake milestone\n- [ ] High: fake risk\n- [[fake-task]]\n\n## Milestones\n- [ ] 2026-02-01: Real\n',
+      'proj-scope',
+    ).project!;
+    expect(project.milestones).toEqual([{ date: '2026-02-01', title: 'Real', status: 'future' }]);
+    expect(project.risks).toEqual([]);
+    expect(project.taskIds).toEqual([]);
+  });
+
+  it('parses CRLF and CR files the same as LF', () => {
+    const lfProject = parseProject(SAMPLE_PROJECT, 'proj-test').project!;
+    const crlfProject = parseProject(SAMPLE_PROJECT.replace(/\n/g, '\r\n'), 'proj-test');
+    const crProject = parseProject(SAMPLE_PROJECT.replace(/\n/g, '\r'), 'proj-test');
+    expect(crlfProject.errors).toEqual([]);
+    expect(crlfProject.project).toEqual(lfProject);
+    expect(crProject.project).toEqual(lfProject);
+    expect(serializeProject(crlfProject.project!)).toBe(serializeProject(lfProject));
+
+    const lfTask = parseTask(SAMPLE_TASK, 'task-test-1').task!;
+    const crlfTask = parseTask(SAMPLE_TASK.replace(/\n/g, '\r\n'), 'task-test-1');
+    const crTask = parseTask(SAMPLE_TASK.replace(/\n/g, '\r'), 'task-test-1');
+    expect(crlfTask.errors).toEqual([]);
+    expect(crlfTask.task).toEqual(lfTask);
+    expect(crTask.task).toEqual(lfTask);
+    expect(detectFileType(SAMPLE_PROJECT.replace(/\n/g, '\r\n'))).toBe('project');
+    expect(detectFileType(SAMPLE_TASK.replace(/\n/g, '\r\n'))).toBe('task');
+  });
+});
+
 function makeMinimalProject(): Project {
   return {
     id: 'proj-min',
