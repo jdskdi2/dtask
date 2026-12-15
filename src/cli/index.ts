@@ -331,4 +331,12 @@ subtaskCmd
     console.log(`Toggled subtask ${index} → ${done ? 'done' : 'todo'}`);
   });
 
+program.action(() => {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    program.outputHelp();
+    return;
+  }
+  void import('../tui/index.tsx');
+});
+
 program.parse(process.argv);

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Obsidian-compatible markdown-based task manager (TUI + CLI)",
   "bin": {
-    "dtask": "src/cli/index.ts"
+    "dtask": "bin/dtask.mjs"
   },
   "scripts": {
     "dev": "npx tsx src/tui/index.tsx",

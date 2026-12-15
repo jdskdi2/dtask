@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Project, Task } from '../../src/core/types.ts';
 import {
   ensureProjectsDir,
+  resolveProjectsDir,
   projectFilePath,
   readProjectFromDisk,
   writeProjectToDisk,
@@ -94,6 +95,68 @@ describe('projects directory', () => {
 
   it('builds file paths from the configured directory', () => {
     expect(projectFilePath('proj-a')).toBe(join(dir, 'proj-a.md'));
+  });
+});
+
+describe('projects directory resolution', () => {
+  it('lets DTASK_PROJECTS_DIR override an existing ./projects and XDG config', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'dtask-cwd-'));
+    try {
+      mkdirSync(join(cwd, 'projects'));
+      const envDir = join(dir, 'env-projects');
+      const xdg = join(dir, 'xdg');
+
+      expect(resolveProjectsDir({
+        cwd,
+        env: { DTASK_PROJECTS_DIR: envDir, XDG_CONFIG_HOME: xdg },
+        home: join(dir, 'home'),
+      })).toBe(envDir);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it('uses an existing ./projects directory in the current working directory', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'dtask-cwd-'));
+    try {
+      const local = join(cwd, 'projects');
+      mkdirSync(local);
+
+      expect(resolveProjectsDir({
+        cwd,
+        env: { XDG_CONFIG_HOME: join(dir, 'xdg') },
+        home: join(dir, 'home'),
+      })).toBe(local);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it('uses XDG_CONFIG_HOME/dtask/projects when ./projects is absent', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'dtask-cwd-'));
+    try {
+      const xdg = join(dir, 'xdg');
+
+      expect(resolveProjectsDir({
+        cwd,
+        env: { XDG_CONFIG_HOME: xdg },
+        home: join(dir, 'home'),
+      })).toBe(join(xdg, 'dtask', 'projects'));
+      expect(existsSync(join(cwd, 'projects'))).toBe(false);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it('uses ~/.config/dtask/projects when XDG_CONFIG_HOME is unset', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'dtask-cwd-'));
+    try {
+      const home = join(dir, 'home');
+
+      expect(resolveProjectsDir({ cwd, env: {}, home })).toBe(join(home, '.config', 'dtask', 'projects'));
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 });
 
