@@ -6,10 +6,6 @@ export interface InlineSubtask {
   done: boolean;
 }
 
-export interface FileSubtaskRef {
-  taskId: string;
-}
-
 export interface Milestone {
   date: string;
   title: string;

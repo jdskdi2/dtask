@@ -314,22 +314,6 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       emit();
     },
 
-    createProjectFromDir(): void {
-      const { projects, tasks, errors } = loadAllFromDisk();
-      loadErrors = errors;
-      for (const p of projects) {
-        if (!data.projects[p.id]) {
-          data.projects[p.id] = p;
-          data.projectOrder.push(p.id);
-        }
-      }
-      for (const t of tasks) {
-        if (!data.tasks[t.id]) {
-          data.tasks[t.id] = t;
-        }
-      }
-      emit();
-    },
   };
 }
 

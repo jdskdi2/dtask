@@ -48,7 +48,3 @@ export function isLastWeek(isoString: string): boolean {
   const ew = endOfLastWeek();
   return d >= sw && d <= ew;
 }
-
-export function formatDue(dueDate: string): string {
-  return dueDate.slice(5);
-}
