@@ -116,8 +116,8 @@ describe('Explorer description editing (FR-23)', () => {
       await h.press(ESCAPE);
 
       expect(h.readFile('task-e2e-a')).toBe(before);
-      expect(h.frame()).not.toContain('edit description:');
-      expect(h.frame()).toContain('Cover frontmatter parsing');
+      const frame: string = await h.waitForFrame(f => !f.includes('edit description:'));
+      expect(frame).toContain('Cover frontmatter parsing');
     } finally {
       h.dispose();
     }

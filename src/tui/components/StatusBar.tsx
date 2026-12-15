@@ -14,7 +14,7 @@ export function StatusBar({
 }: StatusBarProps) {
 
   const dashboardHints = 'Tab:Switch  \u2191\u2193/jk:Navigate  Space:Status  Enter:Open  r:Refresh  /:Search  N:New project';
-  const explorerHints = 'Tab:Switch  \u2191\u2193/jk:Navigate  \u2190/h\u2192/l:Fold  Space:Status  e:Edit  d:Delete  /:Search  N/n:New';
+  const explorerHints = 'Tab:Switch  \u2191\u2193/jk:Navigate  \u2190/h\u2192/l:Fold  Space:Status  e:Edit  E:Desc  d:Delete  /:Search  N/n:New';
 
   if (errorMessage) {
     return (
