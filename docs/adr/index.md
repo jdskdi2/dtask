@@ -10,5 +10,5 @@
 | 0006 | [테스트 전략 — Unit / UI / E2E 3계층 + 의미 있는 커버리지 50%](0006-test-strategy.md) | accepted | 2026-12-03 |
 | 0007 | [문서 사이트 — VitePress + GitHub Pages](0007-documentation-site.md) | accepted | 2026-12-03 |
 | 0008 | [운영 모델 — 이 채팅을 코디네이터로, Orca worker 병렬 실행](0008-orchestration-workflow.md) | accepted | 2026-12-03 |
-| 0009 | [v1 코어 범위 선언](0009-v1-core-scope.md) | proposed | 2026-12-16 |
+| 0009 | [v1 코어 범위 선언](0009-v1-core-scope.md) | accepted | 2026-12-16 |
 | 0010 | [Closure 기반 스토어와 commit 모델](0010-closure-store-commit-model.md) | accepted | 2026-12-16 |

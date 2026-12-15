@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-16
 decision-makers: [Doo]
 ---
 
-# v1 코어 범위 선언 (Proposed)
+# v1 코어 범위 선언
 
 ## Context and Problem Statement
 
@@ -24,13 +24,13 @@ Half of the P0 requirements are still incomplete, while surfaces outside the P0 
 
 ## Decision Outcome
 
-Proposed option: "Declare a small v1 core", pending owner ratification.
+Chosen option: "Declare a small v1 core" (Option A). Ratified by the owner (Doo) on 2026-12-16.
 
 - v1 core: P0 CRUD, search, and read-only display of milestone, risk, and subtask data.
-- Deferred to v2, pending owner ratification: `GitHubStats` plus the `github` and `localDir` fields, the FR-05/06/07 write paths, and other P1/P2 write surfaces.
+- Deferred to v2: `GitHubStats` plus the `github` and `localDir` fields, the FR-05/06/07 write paths, and other P1/P2 write surfaces. Deferred surfaces keep their current code until a separate v2 keep/gate/delete decision; v1 makes no scope guarantee for them.
 - Horizontal project tabs: recorded as the implemented Dashboard shape. The spec was aligned to them under #7. Do not revert them.
 
-Implementation is held. This change does not delete `GitHubStats` or the `github`/`localDir` fields. The only code change is a shell injection fix in `GitHubStats.tsx`. It replaces string-interpolated `exec` with `execFile` argument arrays and keeps the same `gh` calls and output parsing. The delete or keep decision waits for the owner.
+At proposal time implementation was held: that change did not delete `GitHubStats` or the `github`/`localDir` fields. Its only code change was a shell injection fix in `GitHubStats.tsx`. It replaces string-interpolated `exec` with `execFile` argument arrays and keeps the same `gh` calls and output parsing. The delete or keep decision waits for the owner.
 
 ### Consequences
 
@@ -41,7 +41,7 @@ Implementation is held. This change does not delete `GitHubStats` or the `github
 
 ### Confirmation
 
-The owner ratifies, amends, or rejects this ADR, then updates its status. Until then, no deletion or gating work for the deferred surfaces starts from this record.
+Ratified by the owner on 2026-12-16 (Option A: declare the small v1 core). Acceptance records the scope boundary only: deletion or gating work for the deferred surfaces remains a separate v2 decision and does not start from this record alone.
 
 ## Pros and Cons of the Options
 
@@ -62,4 +62,4 @@ The owner ratifies, amends, or rejects this ADR, then updates its status. Until 
 
 ## More Information
 
-[0010](0010-closure-store-commit-model.md) records the current store model. Issue #11 stays open for owner ratification. This ADR changes no product behavior beyond the `GitHubStats` shell injection fix.
+[0010](0010-closure-store-commit-model.md) records the current store model. Ratified by the owner on 2026-12-16; issue #11 closed as decided (deletion/gating of deferred surfaces remains a separate v2 decision). This ADR changes no product behavior beyond the `GitHubStats` shell injection fix that accompanied the proposal.
