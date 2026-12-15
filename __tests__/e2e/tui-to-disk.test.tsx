@@ -119,6 +119,8 @@ describe('TUI → screen → markdown e2e', () => {
         await h.press(character);
       }
       await h.press(ENTER);
+      await h.waitForFrame(frame => frame.includes('due (YYYY-MM-DD, Enter=skip):'));
+      await h.press(ENTER);
 
       const createdIds: readonly string[] = h.listFiles().filter(
         id => id.startsWith('task-') && id !== 'task-e2e-a' && id !== 'task-e2e-b',
@@ -133,6 +135,7 @@ describe('TUI → screen → markdown e2e', () => {
       expect(taskFile).toMatch(/^status: todo$/m);
       expect(taskFile).toMatch(/^project: proj-e2e-one$/m);
       expect(taskFile).toMatch(/^created: \d{4}-\d{2}-\d{2}$/m);
+      expect(taskFile).not.toMatch(/^dueDate:/m);
 
       const projectFile: string = h.readFile('proj-e2e-one');
       expect(projectFile).toContain(`- [[${createdId}]]`);

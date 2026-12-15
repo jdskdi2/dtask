@@ -140,6 +140,8 @@ describe('TUI operation safety e2e', () => {
 
       await typeText(h, 'Kickoff task');
       await h.press(ENTER);
+      await h.waitForFrame(frame => frame.includes('due (YYYY-MM-DD, Enter=skip):'));
+      await h.press(ENTER);
 
       const taskIds: readonly string[] = h.listFiles().filter(
         id => id.startsWith('task-') && id !== 'task-e2e-a' && id !== 'task-e2e-b',

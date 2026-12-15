@@ -114,6 +114,8 @@ describe('Explorer', () => {
     for (const ch of 'Ship it') ui.stdin.write(ch);
     await settle();
     press(ui, 'enter');
+    await waitForFrame(ui, f => f.includes('due (YYYY-MM-DD, Enter=skip):'));
+    press(ui, 'enter');
     await vi.waitFor(() => {
       expect(env.store.getTasks(projectId).some(task => task.title === 'Ship it')).toBe(true);
     });
@@ -132,6 +134,8 @@ describe('Explorer', () => {
     await waitForFrame(ui, f => f.includes('new task'));
     for (const ch of 'Kickoff') ui.stdin.write(ch);
     await settle();
+    press(ui, 'enter');
+    await waitForFrame(ui, f => f.includes('due (YYYY-MM-DD, Enter=skip):'));
     press(ui, 'enter');
     await vi.waitFor(() => {
       expect(env.store.getTasks(projectId).some(task => task.title === 'Kickoff')).toBe(true);
