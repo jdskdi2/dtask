@@ -1,29 +1,43 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { Box, Text, useInput, useStdout } from 'ink';
 import type { ReactElement } from 'react';
-import type { TaskStatus } from '../../core/types.ts';
 import type { Store } from '../../core/store.ts';
 import { ProjectMilestonesRisks } from '../components/ProjectDetail.tsx';
 import { TaskPeriodSections } from '../components/TaskPeriodSections.tsx';
-import { TaskPriorityList } from '../components/TaskPriorityList.tsx';
+import { TaskPriorityList, visibleTasksInOrder } from '../components/TaskPriorityList.tsx';
 import { GitHubStats } from '../components/GitHubStats.tsx';
 import { colors } from '../theme.ts';
 import { calcTabSlice } from '../../core/tabLayout.ts';
 
 interface DashboardProps {
   store: Store;
-  onSelectProject?: (projectId: string) => void;
+  onSelectProject?: (projectId: string, taskId?: string) => void;
+  onTextInputChange?: (active: boolean) => void;
 }
 
-export function Dashboard({ store, onSelectProject }: DashboardProps) {
+export function Dashboard({ store, onSelectProject, onTextInputChange }: DashboardProps) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [tabOffset, setTabOffset] = useState(0);
+  const [taskIdx, setTaskIdx] = useState(0);
+  const [creatingProject, setCreatingProject] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   useSyncExternalStore(store.subscribe, store.getVersion);
   const { stdout } = useStdout();
 
   const projects = store.getProjects();
   const allTasks = store.getTasks();
+
+  const visibleTasks = visibleTasksInOrder(allTasks);
+  const selectedTaskIdx = visibleTasks.length === 0
+    ? -1
+    : Math.min(Math.max(taskIdx, 0), visibleTasks.length - 1);
+  const selectedTask = selectedTaskIdx >= 0 ? visibleTasks[selectedTaskIdx] : undefined;
+
+  const capturing = creatingProject !== null;
+  useEffect(() => {
+    onTextInputChange?.(capturing);
+  }, [capturing, onTextInputChange]);
+  useEffect(() => () => onTextInputChange?.(false), [onTextInputChange]);
 
   const selectedProject = projects.length > 0 ? projects[Math.min(focusIdx, projects.length - 1)] : null;
 
@@ -37,39 +51,84 @@ export function Dashboard({ store, onSelectProject }: DashboardProps) {
   const projectTasks = selectedProject ? allTasks.filter(t => t.project === selectedProject.id) : [];
   const doneCount = projectTasks.filter(t => t.status === 'done').length;
 
+  function setProjectFocus(nf: number): void {
+    setFocusIdx(nf);
+    if (nf < tabOffset) {
+      setTabOffset(nf);
+      return;
+    }
+    const titles = projects.map(p => p.title);
+    const { lastIdx } = calcTabSlice(titles, tabOffset, stdout.columns);
+    if (nf > lastIdx) setTabOffset(tabOffset + 1);
+  }
+
+  function moveProjectFocus(nf: number): void {
+    setProjectFocus(nf);
+    setTaskIdx(visibleTasks.findIndex(t => t.project === projects[nf]?.id));
+  }
+
   useInput((_input: string, key) => {
-    if (key.leftArrow || _input === 'h') {
-      if (focusIdx > 0) {
-        const nf = focusIdx - 1;
-        setFocusIdx(nf);
-        if (nf < tabOffset) setTabOffset(nf);
+    if (creatingProject !== null) {
+      if (key.escape) { setCreatingProject(null); onTextInputChange?.(false); return; }
+      if (key.return) {
+        const title = creatingProject.trim();
+        if (title) store.createProject(title, '');
+        setCreatingProject(null);
+        onTextInputChange?.(false);
+        return;
       }
+      if (key.backspace || key.delete) { setCreatingProject(v => (v === null ? v : v.slice(0, -1))); return; }
+      if (_input.length === 1 && _input >= ' ') { setCreatingProject(v => (v === null ? v : v + _input)); return; }
+      return;
+    }
+
+    if (key.leftArrow || _input === 'h') {
+      if (focusIdx > 0) moveProjectFocus(focusIdx - 1);
       return;
     }
     if (key.rightArrow || _input === 'l') {
-      if (focusIdx < projects.length - 1) {
-        const nf = focusIdx + 1;
-        setFocusIdx(nf);
-        const titles = projects.map(p => p.title);
-        const { lastIdx } = calcTabSlice(titles, tabOffset, stdout.columns);
-        if (nf > lastIdx) setTabOffset(tabOffset + 1);
+      if (focusIdx < projects.length - 1) moveProjectFocus(focusIdx + 1);
+      return;
+    }
+    if (key.downArrow || _input === 'j') {
+      if (visibleTasks.length > 0) {
+        const ni = Math.min(selectedTaskIdx + 1, visibleTasks.length - 1);
+        setTaskIdx(ni);
+        const task = visibleTasks[ni];
+        if (task?.project) {
+          const pi = projects.findIndex(p => p.id === task.project);
+          if (pi >= 0) setProjectFocus(pi);
+        }
+      }
+      return;
+    }
+    if (key.upArrow || _input === 'k') {
+      if (visibleTasks.length > 0) {
+        const ni = Math.max(selectedTaskIdx - 1, 0);
+        setTaskIdx(ni);
+        const task = visibleTasks[ni];
+        if (task?.project) {
+          const pi = projects.findIndex(p => p.id === task.project);
+          if (pi >= 0) setProjectFocus(pi);
+        }
       }
       return;
     }
     if (key.return) {
       const p = projects[focusIdx];
-      if (p && onSelectProject) onSelectProject(p.id);
+      if (p && onSelectProject) {
+        if (selectedTask && selectedTask.project === p.id) onSelectProject(p.id, selectedTask.id);
+        else onSelectProject(p.id);
+      }
       return;
     }
     if (_input === ' ') {
-      const inProgress = allTasks.filter(t => t.status === 'in-progress');
-      const t = inProgress[0];
-      if (t) {
-        const cycle: TaskStatus[] = ['todo', 'in-progress', 'done'];
-        const idx = cycle.indexOf(t.status);
-        const next: TaskStatus = idx >= 0 ? (cycle[(idx + 1) % 3] ?? 'todo') : 'todo';
-        store.updateTaskStatus(t.id, next);
-      }
+      if (selectedTask) store.cycleTaskStatus(selectedTask.id);
+      return;
+    }
+    if (_input === 'N') {
+      setCreatingProject('');
+      onTextInputChange?.(true);
       return;
     }
     if (_input === 'r') {
@@ -130,11 +189,18 @@ export function Dashboard({ store, onSelectProject }: DashboardProps) {
         <Text bold color={colors.textMuted} wrap="truncate">Projects {tabNodes()}</Text>
       </Box>
 
+      {creatingProject !== null && (
+        <Box paddingX={1}>
+          <Text color={colors.primary}>new project: {creatingProject}</Text>
+          <Text color={colors.textMuted}>  (Enter / Esc)</Text>
+        </Box>
+      )}
+
       <Box flexDirection="column" flexGrow={1} paddingX={1} paddingY={1}>
         <Box flexDirection="column" flexGrow={3} flexBasis={0}>
           <Box flexDirection={twoCol ? 'row' : 'column'} flexGrow={1}>
             <Box flexDirection="column" flexGrow={growTop} flexBasis={flexBasis0} paddingX={1}>
-              {projects.length === 0 && <Text color={colors.textMuted}>  No projects</Text>}
+              {projects.length === 0 && <Text color={colors.textMuted}>  No projects — press N to create a project</Text>}
               {info}
             </Box>
 
@@ -157,7 +223,7 @@ export function Dashboard({ store, onSelectProject }: DashboardProps) {
           <Divider />
 
           <Box flexDirection="column" flexGrow={growBotR} flexBasis={flexBasis0} paddingX={1}>
-            <TaskPriorityList tasks={allTasks} />
+            <TaskPriorityList tasks={allTasks} selectedIdx={selectedTaskIdx} />
           </Box>
         </Box>
       </Box>

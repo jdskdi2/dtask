@@ -2,6 +2,7 @@ import { Box, Text } from 'ink';
 import type { Project, Task } from '../../core/types.ts';
 import { fuzzyMatch } from '../utils/fuzzyMatch.ts';
 import { colors, statusSym as taskStatusSym } from '../theme.ts';
+import { SYM_TODO } from '../../core/symbols.ts';
 
 export interface SearchMatch {
   type: 'project' | 'task';
@@ -45,7 +46,7 @@ export function SearchOverlay({ matches, focusIdx }: SearchOverlayProps) {
           const gi = matches.findIndex(m2 => m2.id === m.id);
           return (
             <Text key={m.id} backgroundColor={gi === focusIdx ? colors.selected : undefined} color={colors.text}>
-              {' '}{'\u25CB'} {m.title}
+              {' '}{SYM_TODO} {m.title}
               <Text color={colors.textMuted}> {m.subtitle}</Text>
             </Text>
           );

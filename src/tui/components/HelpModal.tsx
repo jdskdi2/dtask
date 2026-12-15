@@ -17,26 +17,30 @@ export function HelpModal({ onClose: _onClose }: HelpModalProps) {
 
       <Box marginTop={1} flexDirection="column">
         <Text bold color={colors.textMuted}>Global</Text>
-        <Text color={colors.text}>  <Text color={colors.primary}>Tab</Text>     Switch view (Dashboard \u2194 Explorer)</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>Tab</Text>     Switch view (Dashboard ↔ Explorer)</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>/</Text>      Search</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>r</Text>      Refresh from disk</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>?</Text>      Toggle help</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>N</Text>      New project</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>q/Ctrl+C</Text>  Quit</Text>
       </Box>
 
       <Box marginTop={1} flexDirection="column">
         <Text bold color={colors.textMuted}>Dashboard</Text>
-        <Text color={colors.text}>  <Text color={colors.primary}>\u2191\u2193/jk</Text>  Navigate sections</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>↑↓/jk</Text>  Navigate tasks (project follows)</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>←/h →/l</Text>  Navigate projects</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>Enter</Text>   Open project/task</Text>
-        <Text color={colors.text}>  <Text color={colors.primary}>Space</Text>   Cycle task status</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>Space</Text>   Cycle selected task status</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>N</Text>      New project</Text>
       </Box>
 
       <Box marginTop={1} flexDirection="column">
         <Text bold color={colors.textMuted}>Explorer</Text>
-        <Text color={colors.text}>  <Text color={colors.primary}>\u2191\u2193/jk</Text>  Navigate tree</Text>
-        <Text color={colors.text}>  <Text color={colors.primary}>\u2190/h \u2192/l</Text>  Fold/unfold project</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>↑↓/jk</Text>  Navigate tree</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>←/h →/l</Text>  Fold/unfold project</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>Enter</Text>   Open in detail panel</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>Space</Text>   Cycle task status</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>N</Text>      New project</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>n</Text>      New task</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>e</Text>      Edit task</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>Ctrl+E</Text>  Open in external editor</Text>

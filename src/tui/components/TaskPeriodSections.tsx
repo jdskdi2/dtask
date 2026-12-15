@@ -26,6 +26,7 @@ const sections: PeriodSection[] = [
     filter: (t) => {
       if (t.status === 'in-progress') return true;
       if (t.status === 'done' && t.completedAt && isThisWeek(t.completedAt)) return true;
+      if (t.dueDate && isThisWeek(t.dueDate)) return true;
       return false;
     },
   },
