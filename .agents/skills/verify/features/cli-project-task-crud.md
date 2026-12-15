@@ -7,6 +7,7 @@ A user can create, list, inspect, re-status, and delete projects and their tasks
 - `project-create-list` creates a project and lists it in a later process.
 - `project-show` shows project detail including milestones, risks, and tasks.
 - `task-create-list-show` creates a task in a project and reads it back by list and by ID.
+- `task-due-date` creates a task with `--due YYYY-MM-DD`, shows `DueDate:` in `task show`, and rejects malformed or impossible dates on stderr with no file created.
 - `task-status` sets todo/in-progress/done and rejects invalid status text.
 - `project-task-delete` deletes a task, then a project with its tasks, proven from a second view.
 
@@ -14,7 +15,7 @@ A user can create, list, inspect, re-status, and delete projects and their tasks
 
 - Run `dtask project create <name> -d <description>` in a terminal.
 - Run `dtask project list` and `dtask project show <id>`.
-- Run `dtask task create <projectId> <title> -d <description>`.
+- Run `dtask task create <projectId> <title> -d <description> [--due YYYY-MM-DD]`.
 - Run `dtask task list [projectId]`, `dtask task show <id>`, and `dtask task status <id> <status>`.
 - Run `dtask task delete <id>` and `dtask project delete <id>`.
 
@@ -31,6 +32,7 @@ Preconditions:
 - **Create task.** Run `npx tsx src/cli/index.ts task create "$PID" "Verify task" -d "check the saved file"`. Stdout matches `Created task: task-... (Verify task)`. Save the ID as `TID`.
 - **Read back.** Run `npx tsx src/cli/index.ts task list "$PID"` — contains `TID  Verify task`. Run `npx tsx src/cli/index.ts task show "$TID"` — shows `# Verify task`, `Status: ○ todo`, and `check the saved file`. Run `npx tsx src/cli/index.ts project show "$PID"` — `Tasks (1)` lists `Verify task [todo]`.
 - **Side effect on disk.** Read `$DTASK_PROJECTS_DIR/$TID.md`: frontmatter has `id: $TID`, `status: todo`, `project: $PID`; body has `# Verify task`. Read `$DTASK_PROJECTS_DIR/$PID.md`: its `## Tasks` section contains `- [[$TID]]`.
+- **Due date.** Run `npx tsx src/cli/index.ts task create "$PID" "Dated task" --due 2026-09-01`. A fresh `task show` prints `DueDate: 2026-09-01` and the file has `dueDate: 2026-09-01`. Run with `--due 2026-02-30`: stderr prints `Invalid due date: 2026-02-30. Use: YYYY-MM-DD`, exit is nonzero, and no new task file appears.
 - **Set status.** Run `npx tsx src/cli/index.ts task status "$TID" done`. Stdout: `Updated task $TID → done`. The task file now has `status: done` and a `completedAt:` line; a fresh `task show` agrees.
 - **Project risks.** The CLI has no risk add command. Append `## Risk` with `- [ ] High: Payment API dependency`, `- [p] Medium: Designer shortage`, and `- [x] Low: Slow CI` to `$DTASK_PROJECTS_DIR/$PID.md`, then run `project show "$PID"`. Stdout contains `Risks:` with `○ High:`, `◐ Medium:`, and `● Low:` lines.
 - **Invalid status.** Run `npx tsx src/cli/index.ts task status "$TID" bogus`. Stdout is empty, stderr prints `Invalid status: bogus. Use: todo, in-progress, done`, and the exit code is nonzero. The file still says `status: done`.

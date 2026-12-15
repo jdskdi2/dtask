@@ -183,7 +183,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       return data.tasks[id];
     },
 
-    createTask(projectId: string, title: string, description?: string): Task {
+    createTask(projectId: string, title: string, description?: string, dueDate?: string): Task {
       const id = generateId('task');
       const now = today();
       const task: Task = {
@@ -194,7 +194,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
         title,
         description: description || '',
         status: 'todo',
-        dueDate: undefined,
+        dueDate: dueDate || undefined,
         completedAt: undefined,
         inlineSubtasks: [],
         fileSubtaskIds: [],

@@ -3,6 +3,7 @@ import { Command } from 'commander';
 import { getStore } from '../core/store.ts';
 import { SYM_DONE, SYM_TODO, statusSym, milestoneStatusSym, riskStatusSym } from '../core/symbols.ts';
 import type { MilestoneStatus } from '../core/types.ts';
+import { isValidDateString } from '../core/dateUtils.ts';
 
 const program = new Command();
 
@@ -131,14 +132,19 @@ taskCmd
   .command('create <projectId> <title>')
   .description('Create a new task in a project')
   .option('-d, --description <desc>', 'Task description')
-  .action((projectId: string, title: string, options: { description?: string }) => {
+  .option('--due <date>', 'Due date (YYYY-MM-DD)')
+  .action((projectId: string, title: string, options: { description?: string; due?: string }) => {
+    if (options.due !== undefined && !isValidDateString(options.due)) {
+      fail(`Invalid due date: ${options.due}. Use: YYYY-MM-DD`);
+      return;
+    }
     const store = getStore();
     const p = store.getProject(projectId);
     if (!p) {
       fail(`Project "${projectId}" not found.`);
       return;
     }
-    const task = store.createTask(projectId, title, options.description);
+    const task = store.createTask(projectId, title, options.description, options.due);
     console.log(`Created task: ${task.id} (${task.title})`);
   });
 
@@ -155,6 +161,7 @@ taskCmd
     console.log(`# ${t.title}`);
     console.log(`ID: ${t.id}`);
     console.log(`Status: ${statusSym(t.status)} ${t.status}`);
+    if (t.dueDate) console.log(`DueDate: ${t.dueDate}`);
     if (t.parent) console.log(`Parent: ${t.parent}`);
     console.log(`Description: ${t.description}`);
     if (t.inlineSubtasks.length > 0) {

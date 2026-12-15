@@ -74,7 +74,8 @@ describe('TUI new-task due date prompt', () => {
 
       expect(h.listFiles()).toHaveLength(3);
       expect(createdTaskIds(h)).toHaveLength(0);
-      expect(h.frame()).not.toContain('due (YYYY-MM-DD, Enter=skip):');
+      const frame: string = await h.waitForFrame(f => !f.includes('due (YYYY-MM-DD, Enter=skip):'));
+      expect(frame).toContain('Project Tree');
     } finally {
       h.dispose();
     }
