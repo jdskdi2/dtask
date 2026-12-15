@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Project, Task } from '../core/types.ts';
 import { parseProject, parseTask, serializeProject, serializeTask, detectFileType } from './parser.ts';
@@ -47,9 +47,10 @@ export function writeTaskToDisk(t: Task): void {
 }
 
 export function deleteFileFromDisk(id: string): void {
-  const fp = projectFilePath(id);
-  if (existsSync(fp)) {
-    writeFileSync(fp, ''); // clear content, keep file as tombstone concept
+  try {
+    unlinkSync(projectFilePath(id));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
 }
 
