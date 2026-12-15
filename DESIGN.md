@@ -2,7 +2,7 @@
 version: alpha
 name: dtask-design-system
 description: |
-  A dark, keyboard-driven terminal task manager built on Ink v7 + React 18, using
+  A dark, keyboard-driven terminal task manager built on Ink v7 + React 19, using
   the Ayu Dark palette. Status is conveyed by a shared symbol vocabulary
   (○ ◐ ●) paired with color — never color alone. Single source of truth for
   tokens, status encoding, layout, and principles.
@@ -60,11 +60,11 @@ spacing:
   sm: 4
   md: 8
   lg: 16
-  column-2: 80
+  column-2: 72
   column-detail: 60
 
 ratios:
-  dashboardColumns: "5:5"
+  dashboardColumns: "5:5 top / 4:6 bottom"
   dashboardRows: "3:7"
 
 layout:
@@ -226,9 +226,9 @@ Strict three-band vertical stack; never broken:
 ```
 
 - **Dashboard**: 2×2 grid (4 panes: top 2 / bottom 2). Column flex ratio
-  `{ratios.dashboardColumns}` (left:right), row flex ratio
+  `{ratios.dashboardColumns}` (left:right, top row 5:5 and bottom row 4:6), row flex ratio
   `{ratios.dashboardRows}` (top:bottom). Collapses to one column below
-  `{spacing.column-2}` (80 columns).
+  `{spacing.column-2}` (72 columns).
 - **Explorer**: flex layout — left region (hierarchy) has a fixed min-width of
   `{layout.explorerSidebarWidth}` columns; right region (detail) uses `flexGrow`
   to fill the remaining width. Below `{spacing.column-detail}` (60 columns) the
@@ -238,7 +238,7 @@ Strict three-band vertical stack; never broken:
 
 ### Spacing System
 - **Base unit**: 1 terminal row / 1 column. Scales: `{spacing.xxs}` 1 · `{spacing.xs}` 2 · `{spacing.sm}` 4 · `{spacing.md}` 8 · `{spacing.lg}` 16.
-- **Layout breakpoints**: `{spacing.column-2}` 80 cols (Dashboard 2-col) · `{spacing.column-detail}` 60 cols (Explorer detail-panel stack).
+- **Layout breakpoints**: `{spacing.column-2}` 72 cols (Dashboard 2-col) · `{spacing.column-detail}` 60 cols (Explorer detail-panel stack).
 - **Flex ratios** (`{ratios.*}`): relative column/row proportions for the
   Dashboard grid. Distinct from the fixed `{spacing.*}` gap tokens above — ratios
   are flex proportions (e.g. `{ratios.dashboardColumns}` = left:right width split),
@@ -315,7 +315,7 @@ block. Examples are shown inline as code within each component's description.
 - Keep the three-band layout; no floating/overlapping UI beyond the Help modal.
 - Use `{colors.selected}` as the only "elevation" cue (flat focus inversion).
 - Reserve `{colors.danger}` for destructive actions and errors.
-- Collapse Dashboard to one column below 80 cols and stack Explorer's detail panel below 60 cols.
+- Collapse Dashboard to one column below 72 cols and stack Explorer's detail panel below 60 cols.
 
 ### Don't
 - Don't introduce drop shadows, gradients, blur, or rounded corners — the terminal can't render them.
@@ -331,15 +331,15 @@ block. Examples are shown inline as code within each component's description.
 
 | Name | Width | Key Changes |
 |---|---|---|
-| wide | ≥ 80 cols | Dashboard 2-column; Explorer tree + detail side-by-side |
-| narrow-dashboard | < 80 cols | Dashboard collapses to single column |
+| wide | ≥ 72 cols | Dashboard 2-column; Explorer tree + detail side-by-side |
+| narrow-dashboard | < 72 cols | Dashboard collapses to single column |
 | narrow-explorer | < 60 cols | Explorer detail panel stacks under the tree |
 
 ### Touch Targets
 Not applicable — dtask is keyboard-only; there are no mouse/touch affordances.
 
 ### Collapsing Strategy
-- **Dashboard**: 2-up (project cards / task sections) → 1-up stack below 80 cols.
+- **Dashboard**: 2-up (project cards / task sections) → 1-up stack below 72 cols.
 - **Explorer**: tree + detail side-by-side → detail stacks beneath tree below 60 cols.
 - **Header / Footer**: always 1 line; they never wrap or collapse.
 - The three-band stack and the `{colors.border}` Footer rule hold at every width.

@@ -1,3 +1,5 @@
+> ARCHIVED (2026-12-16): This document is superseded and kept for history only. Do not use it as a specification. Current sources of truth are `docs/requirements.md`, `DESIGN.md`, and `docs/adr/`.
+
 # 요구사항 명세 — Gap Analysis
 
 > `docs/requirements.md` 기준으로 식별된 7가지 미비점에 대한 분석 및 개선 제안.

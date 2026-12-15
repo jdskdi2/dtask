@@ -1,6 +1,6 @@
 # 시작하기
 
-dtask는 터미널에서 동작하는 태스크 매니저입니다. 데이터는 프로젝트 루트의 Markdown 파일에 저장되므로 Obsidian이나 일반 텍스트 편집기로 바로 열 수 있습니다. 사용 방식은 전체 화면 TUI와 명령 한 줄을 실행하는 CLI 두 가지입니다.
+dtask는 터미널에서 동작하는 태스크 매니저입니다. 데이터는 Markdown 파일에 저장되므로 Obsidian이나 일반 텍스트 편집기로 바로 열 수 있습니다. 데이터 디렉터리는 `DTASK_PROJECTS_DIR` 환경변수가 있으면 그 경로, 없으면 이미 존재하는 `./projects`, 그 외에 `$XDG_CONFIG_HOME/dtask/projects`(없으면 `~/.config/dtask/projects`)입니다. 사용 방식은 전체 화면 TUI와 명령 한 줄을 실행하는 CLI 두 가지입니다.
 
 ## 실행 환경
 
@@ -26,7 +26,7 @@ npm run dev
 
 이 스크립트는 `npx tsx src/tui/index.tsx`를 실행하여 alternate screen 모드로 전체 화면을 그립니다. 화면은 Header / Content / Footer 세 영역으로 나뉩니다. 시작하면 기본적으로 Dashboard 화면이며, `Tab` 키로 Explorer로 전환합니다.
 
-처음 실행할 때 프로젝트 루트에 `projects/` 디렉터리가 없으면 자동으로 생성됩니다. 데이터 파일은 이 디렉터리에 기록됩니다.
+처음 실행할 때 결정된 데이터 디렉터리가 없으면 자동으로 생성됩니다. 데이터 파일은 이 디렉터리에 기록됩니다.
 
 ## CLI 사용
 
@@ -53,7 +53,7 @@ npm run cli -- task list <projectId>
 
 ## Obsidian과 함께 사용
 
-`projects/`의 파일은 일반 Markdown입니다. frontmatter에는 ID, 시간, 상태, 관계가 있고 본문은 `#`, `##` 제목과 체크리스트로 구성됩니다. Obsidian에서 수정한 뒤 TUI로 돌아와 `r`을 누르면 디스크에서 다시 읽습니다. 자세한 내용은 [Markdown 데이터 형식](../reference/file-format.md)을 참고하세요.
+데이터 파일은 일반 Markdown입니다. frontmatter에는 ID, 시간, 상태, 관계가 있고 본문은 `#`, `##` 제목과 체크리스트로 구성됩니다. Obsidian에서 수정한 뒤 TUI로 돌아와 `r`을 누르면 디스크에서 다시 읽습니다. 자세한 내용은 [Markdown 데이터 형식](../reference/file-format.md)을 참고하세요.
 
 ## 다음 단계
 

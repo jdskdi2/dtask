@@ -6,6 +6,8 @@ decision-makers: [Doo]
 
 # Markdown 렌더링 — 정규식 기반 직접 구현
 
+> Correction note (2026-12-16): `src/tui/components/MarkdownRenderer.tsx` does not exist in `src`. `src/tui/components/DetailPanel.tsx` renders description and subtasks as plain Ink `Text`, and `src/storage/parser.ts` parses frontmatter and body sections with direct regex code. There is no body renderer component. The no-renderer-library direction below still matches the parser, but the rendering claim does not.
+
 ## Context and Problem Statement
 
 dtask는 Obsidian 호환 markdown 파일을 데이터 저장소로 사용하며, TUI Detail 패널에서 task.md 파일의 본문을 렌더링해야 한다. 지원해야 할 마크다운 문법은 headings(`#`), checklists(`- [ ]`), bold(`**bold**`), code blocks(`` ``` ``), wikilinks(`[[wikilink]]`)로 제한적이다. 그러나 일반적인 마크다운 렌더러는 HTML 출력을 전제로 설계되어 Ink(TUI) 환경과 맞지 않고, wikilink처럼 표준 마크다운이 아닌 문법은 커스텀 처리가 필요하다.

@@ -6,6 +6,8 @@ decision-makers: [Doo]
 
 # 파일 저장 전략 — 즉시 자동 저장과 수동 리프레시
 
+> Correction note (2026-12-16): There is no single `save()` method in `src/core/store.ts`. Mutations call the internal `commit(projectIds, taskIds)`, which writes the affected project and task files (deduplicated, `modified` date updated) and then calls `emit()` once. Deletions unlink the file directly, then commit the linked updates. See [0010](0010-closure-store-commit-model.md). The auto-save plus manual refresh decision below is unchanged.
+
 ## Context and Problem Statement
 
 dtask는 Obsidian 호환 markdown 파일을 데이터 저장소로 사용하는 터미널 기반 태스크 매니저다. TUI와 CLI 두 가지 모드로 동작하며, 두 모드 모두 변경 사항을 디스크에 영구 저장해야 한다. 상태 변경이 발생할 때마다 파일을 어떻게 저장할 것인가? 저장 방식은 단순해야 하고, 사용자에게 예측 가능해야 하며, 외부 편집이나 Git과의 충돌을 최소화해야 한다.

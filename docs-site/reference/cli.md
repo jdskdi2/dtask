@@ -16,7 +16,7 @@ dtask <명령> [인자] [옵션]        # bin 설치 시
 |------|------|
 | `project list` | 전체 프로젝트. 줄마다 ID, 제목, `완료/전체` 마일스톤, 작업 수. 없으면 `No projects found.` |
 | `project create <name>` | 프로젝트 생성. `-d, --description <desc>`. 출력 `Created project: <id> (<title>)` |
-| `project show <id>` | 제목/ID/설명/시각/마일스톤/작업. 없으면 `Project "<id>" not found.` |
+| `project show <id>` | 제목/ID/설명/시각/마일스톤/리스크/작업. 없으면 `Project "<id>" not found.` |
 | `project delete <id>` | 프로젝트 + 전체 작업 삭제. 출력 `Deleted project: <id>` |
 
 ## task — 작업 관리
@@ -29,12 +29,28 @@ dtask <명령> [인자] [옵션]        # bin 설치 시
 | `task status <id> <status>` | `todo` / `in-progress` / `done`. 그 외 `Invalid status: ...` |
 | `task delete <id>` | 작업 삭제 |
 
+## milestone — 마일스톤 관리
+
+| 명령 | 설명 |
+|------|------|
+| `milestone list <projectId>` | 프로젝트 마일스톤 목록. 인덱스 포함 |
+| `milestone add <projectId> <date> <title>` | 마일스톤 추가 (`future` 상태) |
+| `milestone update <projectId> <index> <status>` | 마일스톤 상태 변경 (`future`/`active`/`done`) |
+
+## subtask — 인라인 하위 작업
+
+| 명령 | 설명 |
+|------|------|
+| `subtask add <taskId> <text>` | 인라인 하위 작업 추가 |
+| `subtask toggle <taskId> <index>` | 인라인 하위 작업 완료 상태 토글 |
+
 ## 출력 심볼
 
 | 대상 | 상태 | 심볼 |
 |------|------|------|
 | Task | `todo` / `in-progress` / `done` | `○` / `◐` / `●` |
 | Milestone | `future` / `active` / `done` | `○` / `◐` / `●` |
+| Risk | `open` / `progress` / `closed` | `○` / `◐` / `●` |
 | 인라인 하위 | 미완료 / 완료 | `○` / `●` |
 
 글꼴 미지원 시 모양으로 구분: 빈 원 / 반원 / 채운 원. [상태 심볼](./symbols.md).

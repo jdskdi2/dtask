@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Text } from 'ink';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { colors } from '../theme.ts';
 import { SYM_DONE, SYM_PR } from '../../core/symbols.ts';
 
@@ -16,13 +16,13 @@ export function GitHubStats({ repo, refreshKey }: GitHubStatsProps) {
   useEffect(() => {
     let cancelled = false;
 
-    exec(`gh issue list -R ${repo} --json id --jq 'length'`, (_err, stdout) => {
+    execFile('gh', ['issue', 'list', '-R', repo, '--json', 'id', '--jq', 'length'], (_err, stdout) => {
       if (cancelled) return;
       const n = parseInt(stdout.trim(), 10);
       if (!Number.isNaN(n)) setIssues(n);
     });
 
-    exec(`gh pr list -R ${repo} --json id --jq 'length'`, (_err, stdout) => {
+    execFile('gh', ['pr', 'list', '-R', repo, '--json', 'id', '--jq', 'length'], (_err, stdout) => {
       if (cancelled) return;
       const n = parseInt(stdout.trim(), 10);
       if (!Number.isNaN(n)) setPrs(n);

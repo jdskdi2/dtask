@@ -6,6 +6,8 @@ decision-makers: [Doo]
 
 # 검색 방식 — 인메모리 퍼지 매칭 직접 구현
 
+> Correction note (2026-12-16): `src/tui/hooks/useSearch.ts` does not exist, and there is no `hooks/` directory under `src/tui`. `fuzzyMatch` and `fuzzyScore` live in `src/tui/utils/fuzzyMatch.ts`. `src/tui/App.tsx` owns search state and calls `collectSearchMatches` in `src/tui/components/SearchOverlay.tsx`, which filters tasks and projects with `fuzzyMatch`. `StatusBar` only renders the footer. React is `^19.2.0` in package.json, not 18. The in-memory matching decision below is unchanged.
+
 ## Context and Problem Statement
 
 dtask는 Ink v7 + React 18 + TypeScript strict mode 기반의 터미널 태스크 매니저다. Obsidian 호환 markdown 파일을 데이터 저장소로 사용하며, 모든 프로젝트와 태스크 데이터를 메모리에 보유한다. TUI에서 `/` 키를 누르면 검색 모드로 진입하는데, 사용자가 입력하는 모든 키스트로크에 실시간으로 일치 항목을 필터링해야 한다. 검색 대상은 태스크 제목·설명·태그, 프로젝트 제목·설명이다. 외부 바이너리나 검색 라이브러리에 의존하지 않으면서 즉각적인 피드백을 제공할 수 있는 검색 방식이 필요하다.

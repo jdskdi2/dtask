@@ -1,3 +1,5 @@
+> ARCHIVED (2026-12-16): This document is superseded and kept for history only. Do not use it as a specification. Current sources of truth are `docs/requirements.md`, `DESIGN.md`, and `docs/adr/`.
+
 # Task Manager — 종합 개발 계획
 
 ## 1. 기술 스택
