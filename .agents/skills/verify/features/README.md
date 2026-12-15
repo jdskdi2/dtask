@@ -15,7 +15,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Treat every command as literal. Keep quoted names and flags unchanged.
 - CLI actions run as `npx tsx src/cli/index.ts ...` with the run's `DTASK_PROJECTS_DIR`.
 - TUI actions run through the `bootApp` harness: `h.press(...)` key literals, `h.frame()` assertions, `h.readFile(id)` for the on-disk result.
-- Restore or discard seeded data via the run's temp dir only. Do not remove proof artifacts during cleanup.
+- Restore or discard seeded data via the run's temp dir only. Do not remove proof artifacts during cleanup (they are local and gitignored — do not commit them).
 
 ## Proof and skip reporting
 
@@ -23,7 +23,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - CLI proof includes the command, stdout, stderr, and exit code, plus the markdown file(s) written.
 - TUI proof includes the frame before/after and the `readFile` contents.
 - A mutation is proven only when a second independent view agrees (a later CLI process, a repainted frame, or the file itself).
-- Record the feature ID and entry point used with every artifact under `.agents/skills/verify/artifacts/<run-id>/`.
+- Record the feature ID and entry point used with every artifact (kept locally under `.agents/skills/verify/artifacts/<run-id>/`, gitignored — quote key output in the PR/report instead of committing transcripts).
 - Report an unreachable path with the attempted command and the unmet precondition. Do not report a skipped entry point as verified through a different path.
 
 ## Feature entry contract

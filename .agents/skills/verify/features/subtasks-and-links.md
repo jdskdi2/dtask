@@ -33,7 +33,7 @@ Preconditions:
 - **File link (CLI).** The parent fixture lists `- [[task-child]]` under `## Subtasks` and `task-child.md` exists. `task show <parent-id>` prints a `File subtasks:` section with the child's title and `[task-child]`. If `task-child.md` is absent, it prints the raw ID instead — that broken-reference rendering is the observable behavior to assert.
 - **Project links.** `npx tsx src/cli/index.ts project show <pid>` prints `Tasks (N):` followed by each member title with its status symbol, driven by the project's `## Tasks` wikilinks.
 - **Invalid status and index (CLI).** `milestone update "$PID" 0 bogus`, `milestone update "$PID" abc active`, `milestone update "$PID" 9 active`, and `subtask toggle "$TID" abc` print an error on stderr and exit nonzero. A missing project or task ID also exits nonzero.
-- **Proof.** Save the fixture files, the `task show`/`project show` transcripts, and the harness detail frame under `artifacts/<run-id>/subtasks/`.
+- **Proof.** Save the fixture files, the `task show`/`project show` transcripts, and the harness detail frame under `artifacts/<run-id>/subtasks/` (local only, gitignored — quote key output in the PR/report, do not commit).
 
 ## Gotchas
 

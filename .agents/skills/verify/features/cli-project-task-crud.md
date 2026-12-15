@@ -37,7 +37,7 @@ Preconditions:
 - **Missing IDs.** Run a command with a nonexistent project or task ID, for example `task show task-missing` or `task list proj-missing`. Stderr prints `Task "task-missing" not found.` or `Project "proj-missing" not found.` and the exit code is nonzero.
 - **Delete task.** Run `npx tsx src/cli/index.ts task delete "$TID"`. A fresh `task list "$PID"` prints `No tasks found.` and the task file at `$DTASK_PROJECTS_DIR/$TID.md` does not exist (unlinked).
 - **Delete project.** Run `npx tsx src/cli/index.ts project delete "$PID"`. A fresh `project list` prints `No projects found.` and `$DTASK_PROJECTS_DIR/$PID.md` does not exist.
-- **Proof.** Save the transcript (every command with stdout/stderr/exit code) and copies of the project/task files after create and after status change under `artifacts/<run-id>/cli-crud/`.
+- **Proof.** Save the transcript (every command with stdout/stderr/exit code) and copies of the project/task files after create and after status change under `artifacts/<run-id>/cli-crud/` (local only, gitignored — quote key output in the PR/report, do not commit).
 
 ## Gotchas
 

@@ -10,3 +10,4 @@ out.raw
 coverage/
 docs-site/.vitepress/dist/
 docs-site/.vitepress/cache/
+.agents/skills/verify/artifacts/

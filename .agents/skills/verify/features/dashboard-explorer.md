@@ -27,7 +27,7 @@ Preconditions:
 - **Open task.** `await h.press('j', '\r')`. Detail shows `Write parser tests`, `○ todo  created: 2026-01-01`, and `Cover frontmatter parsing`.
 - **Cycle once.** `await h.press(' ')`. `h.readFile('task-e2e-a')` matches `/^status: in-progress$/m` with no `completedAt:` line; after `await h.press('k', 'j')` the frame shows `◐ Write parser tests [focus]`.
 - **Cycle to done.** `await h.press(' ')` again. The file matches `/^status: done$/m` and `/^completedAt: \d{4}-\d{2}-\d{2}T.+$/m`; the untouched `task-e2e-b` file still says `status: in-progress`.
-- **Proof.** Save the frames after boot, expand, open, and both cycles plus both file versions under `artifacts/<run-id>/dashboard/`. Run with `npx vitest run __tests__/e2e/verify-dashboard.test.tsx`.
+- **Proof.** Save the frames after boot, expand, open, and both cycles plus both file versions under `artifacts/<run-id>/dashboard/` (local only, gitignored — quote key output in the PR/report, do not commit). Run with `npx vitest run __tests__/e2e/verify-dashboard.test.tsx`.
 
 ## Gotchas
 

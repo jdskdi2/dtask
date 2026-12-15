@@ -1,7 +1,0 @@
- DTASK  Explorer  search: /
-────────────────────────────────────────────────────────────────────────────────────────────────────
- Project Tree
- ▶ Alpha Project
- ▶ Gamma Project
- new task:   (Enter 저장 / Esc 취소)
- Tab:Switch  ↑↓/jk:Navigate  ←/h→/l:Fold  Space:Status  e:Edit  d:Delete  /:Search  N/n:New

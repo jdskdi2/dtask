@@ -25,7 +25,7 @@ Preconditions:
 - **Type query.** Press each character of `Review` separately (`for (const ch of 'Review') await h.press(ch)`). Frame shows `search> Review_`, `Tasks (1)`, `Projects (0)`, `Alpha Project/Review dashboard`, and `1 matches`.
 - **Jump.** `await h.press('\r')`, then `await h.waitForFrame(f => f.includes('Explorer') && f.includes('in-progress  created: 2026-01-01'))`. Frame shows `Project Tree`, `▼ Alpha Project` expanded, and the `Review dashboard` detail with `Check layout`.
 - **Edit after jump.** `await h.press(' ')`. `h.readFile('task-e2e-b')` matches `/^status: done$/m` and still contains `# Review dashboard`; `task-e2e-a` still says `status: todo`. After `await h.press('k', 'j')` the frame shows `● Review dashboard`.
-- **Proof.** Save the open-search frame, the typed-results frame, the jumped-to detail frame, and the final task file under `artifacts/<run-id>/search/`. Run with `npx vitest run __tests__/e2e/verify-search.test.tsx`.
+- **Proof.** Save the open-search frame, the typed-results frame, the jumped-to detail frame, and the final task file under `artifacts/<run-id>/search/` (local only, gitignored — quote key output in the PR/report, do not commit). Run with `npx vitest run __tests__/e2e/verify-search.test.tsx`.
 
 ## Gotchas
 

@@ -69,13 +69,13 @@ Standard: exercise the real user path, capture the action **and** the resulting 
 - TUI proof: the frame before/after the keypress sequence **and** `readFile` contents. Screen-only assertions do not prove auto-save (NFR-03: every change hits disk immediately).
 - Deletion evidence: `deleteFileFromDisk` unlinks the file with `unlinkSync` and tolerates an already-missing file (`src/storage/crud.ts`). Assert the deleted ID's path does not exist, and confirm with a second CLI process or disk listing that the ID is absent from lists as well.
 - No mocks on the persistence path: the harness uses the real store, parser, and filesystem in a temp dir. Mock only at a boundary the production code already isolates.
-- Save proof artifacts under `.agents/skills/verify/artifacts/<run-id>/` where `<run-id>` is `YYYYMMDD-HHMMSS-<feature>`. Name files by feature and step, e.g. `cli-crud/transcript.txt`, `cli-crud/task-after-status.md`, `dashboard/final-frame.txt`. State the feature file and entry point used with every artifact.
+- Keep proof artifacts locally under `.agents/skills/verify/artifacts/<run-id>/` where `<run-id>` is `YYYYMMDD-HHMMSS-<feature>` (gitignored — do not commit run transcripts/frames; quote the key output and repro commands in the PR/report instead). Name files by feature and step, e.g. `cli-crud/transcript.txt`, `cli-crud/task-after-status.md`, `dashboard/final-frame.txt`. State the feature file and entry point used with every artifact.
 
 ## Cleanup
 
 - CLI: `rm -rf "$DTASK_PROJECTS_DIR"` — only the exact temp dir this run created via `mkdtemp`. Never delete `./projects` or any dir the run did not create. There is no server process to kill; never kill by process name.
 - TUI harness: `h.dispose()` (unmounts, resets the store singleton, restores env, removes its temp dir).
-- Remove scratch proof tests you created under `__tests__/e2e/` only after capturing their output into artifacts; keep the artifacts. Cleanup removes instances and scratch state, **never** the evidence in `artifacts/<run-id>/`.
+- Remove scratch proof tests you created under `__tests__/e2e/` only after capturing their output into the local artifacts; keep them locally (gitignored, do not commit). Cleanup removes instances and scratch state, **never** the local evidence in `artifacts/<run-id>/`.
 
 ## Helpers
 
