@@ -25,7 +25,8 @@ describe('TUI → screen → markdown e2e', () => {
       expect(explorer).toContain('Explorer');
       expect(explorer).toContain('Project Tree');
       expect(explorer).toContain('▶ Alpha Project');
-      expect(explorer).not.toContain('Write parser tests');
+      // Tree rows carry tags (e.g. [focus]); the detail pane's task list does not.
+      expect(explorer).not.toContain('Write parser tests [focus]');
 
       const expanded: string = await h.press(EXPAND);
       expect(expanded).toContain('▼ Alpha Project');

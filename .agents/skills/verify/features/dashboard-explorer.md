@@ -22,7 +22,7 @@ Preconditions:
 - Seeds: `Alpha Project` collapsed, `Write parser tests` (todo), `Review dashboard` (in-progress).
 
 - **Boot.** `const h = bootApp(FIXTURES)`. `h.frame()` contains `DTASK`, `Dashboard`, `Alpha Project`, `Write parser tests`, `Upcoming / In Progress (by DueDate) (2)`, and the footer `Tab:Switch  ↑↓/jk:Navigate`.
-- **Switch to Explorer.** `await h.press('\t')`. Frame contains `Explorer` and `Project Tree`, shows `▶ Alpha Project` collapsed, and does not yet show `Write parser tests`.
+- **Switch to Explorer.** `await h.press('\t')`. Frame contains `Explorer` and `Project Tree`, shows `▶ Alpha Project` collapsed with no task tree rows yet (task titles appear only in the focused project's detail-pane Tasks list, without tree tags such as `[focus]`).
 - **Expand.** `await h.press('l')`. Frame shows `▼ Alpha Project`, `○ Write parser tests [focus]`, `◐ Review dashboard`.
 - **Open task.** `await h.press('j', '\r')`. Detail shows `Write parser tests`, `○ todo  created: 2026-01-01`, and `Cover frontmatter parsing`.
 - **Cycle once.** `await h.press(' ')`. `h.readFile('task-e2e-a')` matches `/^status: in-progress$/m` with no `completedAt:` line; after `await h.press('k', 'j')` the frame shows `◐ Write parser tests [focus]`.
