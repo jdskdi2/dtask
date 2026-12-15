@@ -39,7 +39,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 ## Features
 
-- [CLI project/task CRUD](./cli-project-task-crud.md) covers project create/list/show/delete and task create/list/show/status/delete through the CLI, with on-disk proof.
+- [CLI project/task CRUD](./cli-project-task-crud.md) covers project create/list/show/delete and task create/list/show/status/delete through the CLI, with project risks and on-disk proof.
 - [Dashboard and Explorer](./dashboard-explorer.md) covers TUI boot, Tab view switching, tree expand, task detail, and Space status cycling through the e2e harness.
 - [Search overlay](./search.md) covers `/` search from both views, live match counts, Enter jump to a task, and the saved status change after jumping.
-- [Subtasks and links](./subtasks-and-links.md) covers inline subtasks and `[[wikilink]]` file links as displayed by CLI/TUI, including the unimplemented CLI subtask/milestone commands.
+- [Subtasks and links](./subtasks-and-links.md) covers inline subtasks and `[[wikilink]]` file links as displayed by CLI/TUI, including the CLI milestone and subtask commands.

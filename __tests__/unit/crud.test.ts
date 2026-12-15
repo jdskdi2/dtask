@@ -151,13 +151,15 @@ describe('task files on disk', () => {
 });
 
 describe('deleting files', () => {
-  it('empties an existing file as a tombstone and ignores missing files', () => {
+  it('unlinks an existing file and ignores missing files', () => {
     writeProjectToDisk(makeProject());
-    expect(readFileSync(join(dir, 'proj-a.md'), 'utf-8')).not.toBe('');
+    const fp = join(dir, 'proj-a.md');
+    expect(existsSync(fp)).toBe(true);
 
     deleteFileFromDisk('proj-a');
-    expect(readFileSync(join(dir, 'proj-a.md'), 'utf-8')).toBe('');
+    expect(existsSync(fp)).toBe(false);
     expect(readProjectFromDisk('proj-a')).toBeUndefined();
+    expect(listMarkdownFiles()).not.toContain('proj-a');
 
     expect(() => deleteFileFromDisk('proj-never-created')).not.toThrow();
   });

@@ -1,6 +1,6 @@
 ---
 name: task-link-integrity
-description: Verify dtask's project/task/parent link integrity and task-status rules in src/core/store.ts against docs/requirements.md §4.4–4.5. Use whenever a change touches store.createTask/deleteTask/deleteProject/addFileSubtask/cycleTaskStatus/updateTaskStatus, the parent/project/fileSubtaskIds/taskIds fields in src/core/types.ts, their (de)serialization in src/storage/parser.ts, or deletion/tombstone/load behavior in src/storage/crud.ts.
+description: Verify dtask's project/task/parent link integrity and task-status rules in src/core/store.ts against docs/requirements.md §4.4–4.5. Use whenever a change touches store.createTask/deleteTask/deleteProject/addFileSubtask/cycleTaskStatus/updateTaskStatus, the parent/project/fileSubtaskIds/taskIds fields in src/core/types.ts, their (de)serialization in src/storage/parser.ts, or deletion/unlink/load behavior in src/storage/crud.ts.
 ---
 
 # Task link integrity (formal verification)
@@ -56,13 +56,13 @@ Each step runs against a fresh `mkdtemp` dir via `DTASK_PROJECTS_DIR` (see `src/
 
 ## Coverage record
 
-Last confirmed in sync at commit `ccee18883cc2d3c063d0446372ff509c437ef4ab`. Move this commit forward only after you confirm the checker still describes the code at the new commit (re-run both modes). If any covered file changed after this commit, treat the verification as stale until re-confirmed.
+Last confirmed in sync at commit `d27a1867358bf83362eec540be5095829ab409ae`. Move this commit forward only after you confirm the checker still describes the code at the new commit (re-run both modes). If any covered file changed after this commit, treat the verification as stale until re-confirmed.
 
 Covered code:
 
 - `src/core/store.ts` — `createProject`, `deleteProject`, `createTask`, `deleteTask`, `addFileSubtask`, `cycleTaskStatus`, `updateTaskStatus`, `addInlineSubtask`, `toggleInlineSubtask`; reloading via `resetStore()`/`getStore()` after every step also covers `loadAllFromDisk`.
 - `src/storage/parser.ts` — `serializeTask`/`serializeProject` and `parseTask`/`parseProject` for the `parent:`, `project:`, `## Tasks`, `## Subtasks` fields (exercised by the reload).
-- `src/storage/crud.ts` — `DTASK_PROJECTS_DIR`, write/tombstone-on-delete (`deleteFileFromDisk` writes an empty file, which the loader skips as `unknown`), `loadAllFromDisk`.
+- `src/storage/crud.ts` — `DTASK_PROJECTS_DIR`, write/unlink-on-delete (`deleteFileFromDisk` removes the file with `unlinkSync` and ignores `ENOENT`; the loader sees a missing file as absent), `loadAllFromDisk`.
 - `src/core/types.ts` — `Task.parent/project/fileSubtaskIds/status/completedAt`, `Project.taskIds`.
 
 Covered operations: create project/task, add file subtask link, cycle/set status, add/toggle inline subtask, delete task, delete project.
@@ -90,7 +90,7 @@ Reachability note for severity: `deleteTask`/`deleteProject` are reachable from 
 
 Random mode `npx tsx .agents/skills/task-link-integrity/scripts/check-invariants.ts --seed 1 --runs 100 --ops 30` reports `PASS random runs=100 opsPerRun<30 steps=3000 seeds=1..100`.
 
-The previous handoff findings (`delete-parent`, `delete-project-of-parent`, `reparent-child`) were fixed in the product code in this commit; the checker invariants and scenarios are unchanged.
+The previous handoff findings (`delete-parent`, `delete-project-of-parent`, `reparent-child`) were fixed in the product code in commit `ccee18883cc2d3c063d0446372ff509c437ef4ab`; the checker invariants and scenarios are unchanged. The current sync commit changes `deleteFileFromDisk` to unlink files, and both checker modes still pass because a missing file reloads as absent.
 
 ## Updating the verification when behavior intentionally changes
 

@@ -175,6 +175,7 @@ describe('Store', () => {
     store.deleteTask(t.id);
     expect(store.getTasks(p.id)).toHaveLength(0);
     expect(store.getTask(t.id)).toBeUndefined();
+    expect(existsSync(join(TEST_PROJECTS_DIR, `${t.id}.md`))).toBe(false);
   });
 
   it('deletes a project and its tasks', () => {
@@ -334,7 +335,7 @@ describe('Store parent-child relations', () => {
     expect(readMarkdown(p.id)).not.toContain(`[[${child.id}]]`);
   });
 
-  it('deleting a project clears its own file and all of its task files', () => {
+  it('deleting a project removes its own file and all of its task files', () => {
     const store = getStore();
     const p = store.createProject('P', '');
     const a = store.createTask(p.id, 'A');
@@ -346,9 +347,9 @@ describe('Store parent-child relations', () => {
     expect(store.getTask(a.id)).toBeUndefined();
     expect(store.getTask(b.id)).toBeUndefined();
     expect(store.getProjects()).toEqual([]);
-    expect(readMarkdown(p.id)).toBe('');
-    expect(readMarkdown(a.id)).toBe('');
-    expect(readMarkdown(b.id)).toBe('');
+    expect(existsSync(join(TEST_PROJECTS_DIR, `${p.id}.md`))).toBe(false);
+    expect(existsSync(join(TEST_PROJECTS_DIR, `${a.id}.md`))).toBe(false);
+    expect(existsSync(join(TEST_PROJECTS_DIR, `${b.id}.md`))).toBe(false);
   });
 
   it('deleting a parent clears the child parent link and keeps the child', () => {
