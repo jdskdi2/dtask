@@ -274,6 +274,37 @@ milestoneCmd
     console.log(`Updated milestone ${index} → ${status}`);
   });
 
+milestoneCmd
+  .command('set-date <projectId> <index> <date> <reason...>')
+  .description('Set milestone date with a required reason (YYYY-MM-DD)')
+  .action((projectId: string, indexRaw: string, date: string, reasonParts: string[]) => {
+    const reason = reasonParts.join(' ');
+    if (!reason) {
+      fail('Missing reason: provide a reason for the date change.');
+      return;
+    }
+    if (!isValidDateString(date)) {
+      fail(`Invalid date: ${date}. Use: YYYY-MM-DD`);
+      return;
+    }
+    const index = parseIndex(indexRaw);
+    if (index === undefined) {
+      fail(`Invalid index: ${indexRaw}. Use a non-negative integer.`);
+      return;
+    }
+    const store = getStore();
+    const p = store.getProject(projectId);
+    if (!p) {
+      fail(`Project "${projectId}" not found.`);
+      return;
+    }
+    if (!store.updateMilestoneDate(projectId, index, date, reason)) {
+      fail(`Milestone index ${index} not found in project "${projectId}".`);
+      return;
+    }
+    console.log(`Updated milestone ${index} → ${date}`);
+  });
+
 const subtaskCmd = program.command('subtask').description('Manage inline task subtasks');
 
 subtaskCmd

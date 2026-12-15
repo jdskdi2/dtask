@@ -154,6 +154,21 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       commit([projectId], []);
     },
 
+    updateMilestoneDate(projectId: string, index: number, date: string, reason: string): boolean {
+      const p = data.projects[projectId];
+      if (!p || !p.milestones[index]) return false;
+      const milestone = p.milestones[index] as Milestone;
+      if (milestone.date === date) return true;
+      const oldDate = milestone.date;
+      milestone.date = date;
+      p.milestoneChanges.push({
+        date: today(),
+        description: `${milestone.title} 일정이 ${oldDate}에서 ${date}로 변경됨 (사유: ${reason})`,
+      });
+      commit([projectId], []);
+      return true;
+    },
+
     addRisk(projectId: string, severity: RiskSeverity, description: string, status: RiskStatus = 'open'): Risk | undefined {
       const p = data.projects[projectId];
       if (!p) return undefined;
