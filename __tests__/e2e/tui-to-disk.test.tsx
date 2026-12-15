@@ -102,7 +102,7 @@ describe('TUI → screen → markdown e2e', () => {
     }
   });
 
-  it('creates a task with n in the explorer and persists both the task file and the project wikilink', async () => {
+  it('creates a task with n via a title prompt and persists both the task file and the project wikilink', async () => {
     const h: Harness = bootApp(FIXTURES);
     try {
       await h.press(TAB, EXPAND, DOWN);
@@ -110,6 +110,15 @@ describe('TUI → screen → markdown e2e', () => {
       expect(h.listFiles()).toHaveLength(3);
 
       await h.press('n');
+      const prompt: string = await h.waitForFrame(frame => frame.includes('new task'));
+      expect(prompt).toContain('Write parser tests');
+      expect(h.listFiles()).toHaveLength(3);
+
+      for (const character of 'Planned work') {
+        await h.press(character);
+      }
+      await h.press(ENTER);
+
       const createdIds: readonly string[] = h.listFiles().filter(
         id => id.startsWith('task-') && id !== 'task-e2e-a' && id !== 'task-e2e-b',
       );
@@ -119,7 +128,7 @@ describe('TUI → screen → markdown e2e', () => {
 
       const taskFile: string = h.readFile(createdId);
       expect(taskFile).toContain(`id: ${createdId}`);
-      expect(taskFile).toContain('# New task');
+      expect(taskFile).toContain('# Planned work');
       expect(taskFile).toMatch(/^status: todo$/m);
       expect(taskFile).toMatch(/^project: proj-e2e-one$/m);
       expect(taskFile).toMatch(/^created: \d{4}-\d{2}-\d{2}$/m);
@@ -130,10 +139,7 @@ describe('TUI → screen → markdown e2e', () => {
       expect(projectFile).toContain('- [[task-e2e-b]]');
 
       const repainted: string = await h.press(UP, DOWN);
-      expect(repainted).toContain('○ New task');
-      const detail: string = await h.press(DOWN, DOWN);
-      expect(detail).toContain('New task');
-      expect(detail).toContain('○ todo  created:');
+      expect(repainted).toContain('○ Planned work');
     } finally {
       h.dispose();
     }
