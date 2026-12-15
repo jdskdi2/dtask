@@ -9,6 +9,7 @@ import { DetailPanel } from '../components/DetailPanel.tsx';
 import { ProjectDetail, countProjectDetailLines } from '../components/ProjectDetail.tsx';
 import { colors } from '../theme.ts';
 import { SYM_COLLAPSED, SYM_EXPANDED } from '../../core/symbols.ts';
+import { isValidDateString } from '../../core/dateUtils.ts';
 
 interface ExplorerProps {
   store: Store;
@@ -19,7 +20,8 @@ interface ExplorerProps {
 
 type TextInput =
   | { mode: 'edit'; taskId: string; value: string }
-  | { mode: 'new-task'; projectId: string; value: string }
+  | { mode: 'new-task'; projectId: string; step: 'title'; value: string }
+  | { mode: 'new-task'; projectId: string; step: 'due'; title: string; value: string; error?: string }
   | { mode: 'new-project'; value: string };
 
 interface FlatItem {
@@ -109,16 +111,37 @@ export function Explorer({ store, target, onTargetHandled, onTextInputChange }: 
     if (textInput) {
       if (key.escape) { setTextInput(null); onTextInputChange?.(false); return; }
       if (key.return) {
-        const title = textInput.value.trim();
         if (textInput.mode === 'edit') {
           store.updateTaskTitle(textInput.taskId, textInput.value);
-        } else if (title) {
-          if (textInput.mode === 'new-task') {
-            store.createTask(textInput.projectId, title);
-            setExpanded(prev => new Set(prev).add(textInput.projectId));
-          } else {
-            store.createProject(title, '');
+          setTextInput(null);
+          onTextInputChange?.(false);
+          return;
+        }
+        if (textInput.mode === 'new-task' && textInput.step === 'title') {
+          const title = textInput.value.trim();
+          if (!title) {
+            setTextInput(null);
+            onTextInputChange?.(false);
+            return;
           }
+          setTextInput({ mode: 'new-task', projectId: textInput.projectId, step: 'due', title, value: '' });
+          return;
+        }
+        if (textInput.mode === 'new-task' && textInput.step === 'due') {
+          const due = textInput.value.trim();
+          if (due && !isValidDateString(due)) {
+            setTextInput({ ...textInput, value: '', error: `Invalid date: ${due}. Use YYYY-MM-DD` });
+            return;
+          }
+          store.createTask(textInput.projectId, textInput.title, undefined, due || undefined);
+          setExpanded(prev => new Set(prev).add(textInput.projectId));
+          setTextInput(null);
+          onTextInputChange?.(false);
+          return;
+        }
+        const title = textInput.value.trim();
+        if (title) {
+          store.createProject(title, '');
         }
         setTextInput(null);
         onTextInputChange?.(false);
@@ -177,7 +200,7 @@ export function Explorer({ store, target, onTargetHandled, onTextInputChange }: 
       const item = flatItems[focusIdx];
       const projectId = item?.type === 'project' ? item.id : item?.parentId;
       if (projectId) {
-        setTextInput({ mode: 'new-task', projectId, value: '' });
+        setTextInput({ mode: 'new-task', projectId, step: 'title', value: '' });
         onTextInputChange?.(true);
       }
     } else if (_input === 'e') {
@@ -275,10 +298,17 @@ export function Explorer({ store, target, onTargetHandled, onTextInputChange }: 
         <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
       </Box>
     )}
-    {textInput?.mode === 'new-task' && (
+    {textInput?.mode === 'new-task' && textInput.step === 'title' && (
       <Box paddingX={1}>
         <Text color={colors.primary}>new task: {textInput.value}</Text>
         <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
+      </Box>
+    )}
+    {textInput?.mode === 'new-task' && textInput.step === 'due' && (
+      <Box paddingX={1}>
+        <Text color={colors.primary}>due (YYYY-MM-DD, Enter=skip): {textInput.value}</Text>
+        <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
+        {textInput.error && <Text color={colors.danger}>{textInput.error}</Text>}
       </Box>
     )}
     {textInput?.mode === 'new-project' && (

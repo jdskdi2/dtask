@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -144,6 +144,42 @@ describe('CLI project show', () => {
     expect(shown.stdout).toContain('◐ Medium: Designer shortage');
     expect(shown.stdout).toContain('● Low: Slow CI');
   }, 30_000);
+});
+
+describe('CLI task due date', () => {
+  it('persists --due, shows it in task show, and leaves undated tasks unchanged', () => {
+    const pid = createProject();
+
+    const created = runCli('task', 'create', pid, 'Dated task', '--due', '2026-09-01');
+    expect(created.status).toBe(0);
+    const match = /Created task: (\S+) \(/.exec(created.stdout);
+    expect(match).not.toBeNull();
+    const tid = match![1]!;
+    expect(readFileSync(join(dir, `${tid}.md`), 'utf-8')).toMatch(/^dueDate: 2026-09-01$/m);
+
+    const shown = runCli('task', 'show', tid);
+    expect(shown.status).toBe(0);
+    expect(shown.stdout).toContain('DueDate: 2026-09-01');
+
+    const undatedId = createTask(pid, 'Undated task');
+    expect(readFileSync(join(dir, `${undatedId}.md`), 'utf-8')).not.toContain('dueDate:');
+    expect(runCli('task', 'show', undatedId).stdout).not.toContain('DueDate:');
+  }, 30_000);
+
+  it('rejects malformed and impossible --due values on stderr without creating a task', () => {
+    const pid = createProject();
+    const filesBefore = readdirSync(dir).sort();
+
+    for (const due of ['2026/09/01', '2026-9-1', 'not-a-date', '2026-02-30', '2026-13-01', '2027-02-29']) {
+      const result = runCli('task', 'create', pid, 'Bad due', '--due', due);
+      expect(result.status, due).not.toBe(0);
+      expect(result.stderr, due).toContain(`Invalid due date: ${due}. Use: YYYY-MM-DD`);
+      expect(result.stdout, due).not.toContain('Created task:');
+    }
+
+    expect(readdirSync(dir).sort()).toEqual(filesBefore);
+    expect(runCli('task', 'list', pid).stdout).toContain('No tasks found.');
+  }, 60_000);
 });
 
 describe('CLI failure exit codes', () => {

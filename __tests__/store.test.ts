@@ -245,6 +245,22 @@ describe('Store autosave', () => {
     expect(store.getTasks(p.id).map(task => task.id)).toEqual([t.id]);
   });
 
+  it('persists dueDate on createTask and reloads it identically', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const t = store.createTask(p.id, 'Dated', 'Desc', '2026-09-01');
+    const undated = store.createTask(p.id, 'Undated');
+
+    expect(t.dueDate).toBe('2026-09-01');
+    expect(readMarkdown(t.id)).toMatch(/^dueDate: 2026-09-01$/m);
+    expect(readMarkdown(undated.id)).not.toContain('dueDate:');
+
+    resetStore();
+    const reloaded = getStore();
+    expect(reloaded.getTask(t.id)!.dueDate).toBe('2026-09-01');
+    expect(reloaded.getTask(undated.id)!.dueDate).toBeUndefined();
+  });
+
   it('defaults a missing task description to an empty string', () => {
     const store = getStore();
     const p = store.createProject('P', '');
