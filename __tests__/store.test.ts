@@ -350,6 +350,64 @@ describe('Store parent-child relations', () => {
     expect(readMarkdown(a.id)).toBe('');
     expect(readMarkdown(b.id)).toBe('');
   });
+
+  it('deleting a parent clears the child parent link and keeps the child', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const parent = store.createTask(p.id, 'Parent');
+    const child = store.createTask(p.id, 'Child');
+    store.addFileSubtask(parent.id, child.id);
+
+    store.deleteTask(parent.id);
+
+    expect(store.getTask(parent.id)).toBeUndefined();
+    const kept = store.getTask(child.id);
+    expect(kept).toBeDefined();
+    expect(kept!.parent).toBeUndefined();
+    expect(store.getTasks(p.id).map(task => task.id)).toEqual([child.id]);
+    expect(readMarkdown(child.id)).toContain(`id: ${child.id}`);
+    expect(readMarkdown(child.id)).not.toContain('parent:');
+  });
+
+  it('deleting a project clears parent links on surviving children in other projects', () => {
+    const store = getStore();
+    const p1 = store.createProject('P1', '');
+    const p2 = store.createProject('P2', '');
+    const parent = store.createTask(p1.id, 'Parent');
+    const child = store.createTask(p2.id, 'Child');
+    store.addFileSubtask(parent.id, child.id);
+
+    store.deleteProject(p1.id);
+
+    expect(store.getProject(p1.id)).toBeUndefined();
+    expect(store.getTask(parent.id)).toBeUndefined();
+    expect(store.getProject(p2.id)).toBeDefined();
+    const kept = store.getTask(child.id);
+    expect(kept).toBeDefined();
+    expect(kept!.parent).toBeUndefined();
+    expect(store.getTasks(p2.id).map(task => task.id)).toEqual([child.id]);
+    expect(readMarkdown(child.id)).toContain(`id: ${child.id}`);
+    expect(readMarkdown(child.id)).not.toContain('parent:');
+    expect(readMarkdown(p2.id)).toContain(`- [[${child.id}]]`);
+  });
+
+  it('reparenting a child updates both old and new parent links in memory and on disk', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const oldParent = store.createTask(p.id, 'Old parent');
+    const child = store.createTask(p.id, 'Child');
+    const newParent = store.createTask(p.id, 'New parent');
+    store.addFileSubtask(oldParent.id, child.id);
+
+    store.addFileSubtask(newParent.id, child.id);
+
+    expect(store.getTask(child.id)!.parent).toBe(newParent.id);
+    expect(store.getTask(newParent.id)!.fileSubtaskIds).toEqual([child.id]);
+    expect(store.getTask(oldParent.id)!.fileSubtaskIds).toEqual([]);
+    expect(readMarkdown(child.id)).toContain(`parent: ${newParent.id}`);
+    expect(readMarkdown(newParent.id)).toContain(`- [[${child.id}]]`);
+    expect(readMarkdown(oldParent.id)).not.toContain(`[[${child.id}]]`);
+  });
 });
 
 describe('Store milestones and risks', () => {
