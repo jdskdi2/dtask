@@ -1,0 +1,96 @@
+RUN_ID=20261215-233404-cli-surface
+DTASK_PROJECTS_DIR=/tmp/tmp.4mkXRe3FwD/data
+Feature: cli-project-task-crud, subtasks-and-links (CLI surface, risks, deletion)
+Entry point: CLI npx tsx src/cli/index.ts
+Doctor: DOCTOR OK: dtask CLI runs and DTASK_PROJECTS_DIR isolation works (/tmp/tmp.UOaRsLJ69e/data)
++ npx tsx src/cli/index.ts project create CLI Surface Proof -d verification fixture
+Created project: proj-zsmruy (CLI Surface Proof)
+exit=0
++ PID=proj-zsmruy
++ npx tsx src/cli/index.ts milestone add proj-zsmruy 2026-08-01 Launch
+Added milestone to proj-zsmruy: 2026-08-01 Launch
+exit=0
++ npx tsx src/cli/index.ts milestone list proj-zsmruy
+[0] ○ 2026-08-01: Launch
+exit=0
++ npx tsx src/cli/index.ts milestone update proj-zsmruy 0 active
+Updated milestone 0 → active
+exit=0
++ npx tsx src/cli/index.ts milestone list proj-zsmruy
+[0] ◐ 2026-08-01: Launch
+exit=0
++ npx tsx src/cli/index.ts milestone update proj-zsmruy 0 bogus
+stderr:
+Invalid status: bogus. Use: future, active, done
+exit=1
++ npx tsx src/cli/index.ts project show proj-missing
+stderr:
+Project "proj-missing" not found.
+exit=1
++ seed risks: append ## Risk section to proj-zsmruy.md (CLI has no risk add command; FR-07 code-only)
++ npx tsx src/cli/index.ts project show proj-zsmruy
+# CLI Surface Proof
+ID: proj-zsmruy
+Description: verification fixture
+Created: 2026-12-15  Modified: 2026-12-15
+
+Milestones:
+  ◐ 2026-08-01: Launch
+
+Risks:
+  ○ High: Payment API dependency
+  ◐ Medium: Designer shortage
+  ● Low: Slow CI
+exit=0
++ npx tsx src/cli/index.ts task create proj-zsmruy Verify task -d check the saved file
+Created task: task-40waq0 (Verify task)
+exit=0
++ TID=task-40waq0
++ npx tsx src/cli/index.ts subtask add task-40waq0 First step
+Added subtask to task-40waq0: First step
+exit=0
++ npx tsx src/cli/index.ts subtask add task-40waq0 Second step
+Added subtask to task-40waq0: Second step
+exit=0
++ npx tsx src/cli/index.ts subtask toggle task-40waq0 0
+Toggled subtask 0 → done
+exit=0
++ npx tsx src/cli/index.ts task show task-40waq0
+# Verify task
+ID: task-40waq0
+Status: ○ todo
+Description: check the saved file
+
+Subtasks:
+  ● First step
+  ○ Second step
+exit=0
++ npx tsx src/cli/index.ts subtask toggle task-40waq0 abc
+stderr:
+Invalid index: abc. Use a non-negative integer.
+exit=1
++ npx tsx src/cli/index.ts task status task-40waq0 bogus
+stderr:
+Invalid status: bogus. Use: todo, in-progress, done
+exit=1
++ npx tsx src/cli/index.ts task show task-missing
+stderr:
+Task "task-missing" not found.
+exit=1
++ npx tsx src/cli/index.ts task delete task-40waq0
+Deleted task: task-40waq0
+exit=0
++ disk check: task-40waq0.md is absent (unlinked, not an empty tombstone)
++ npx tsx src/cli/index.ts task list proj-zsmruy
+No tasks found.
+exit=0
++ disk listing after task delete: proj-zsmruy.md 
++ npx tsx src/cli/index.ts project delete proj-zsmruy
+Deleted project: proj-zsmruy
+exit=0
++ disk check: proj-zsmruy.md is absent (unlinked, not an empty tombstone)
++ npx tsx src/cli/index.ts project list
+No projects found.
+exit=0
++ disk listing after project delete: []
+ASSERTIONS OK

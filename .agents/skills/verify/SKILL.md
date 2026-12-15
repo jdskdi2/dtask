@@ -47,9 +47,9 @@ It verifies Node + `tsx` run, `dtask --help` exits 0, and `project list` against
 
 - Set `DTASK_PROJECTS_DIR` to a fresh `mkdtemp -d` for the run. Every command below is literal; capture stdout/stderr/exit code per command.
 - Parse IDs from stdout: `Created project: <id> (<title>)`, `Created task: <id> (<title>)`. IDs are random (`generateId`), never hardcode them.
-- Commands: `project list|create <name> [-d desc]|show <id>|delete <id>`, `task list [projectId]|create <projectId> <title> [-d desc]|show <id>|status <id> <todo|in-progress|done>|delete <id>`.
-- Invalid status and missing IDs are handled in-process: the CLI prints e.g. `Invalid status: X. Use: todo, in-progress, done` or `Task "<id>" not found.` and still exits 0. Assert on stdout text, not exit code, for those paths.
-- `milestone ...` and `subtask ...` commands from requirements §5.6 are **not implemented** in `src/cli/index.ts` (commander rejects them). Do not drive them as proof; see `features/subtasks-and-links.md` Gotchas.
+- Commands: `project list|create <name> [-d desc]|show <id>|delete <id>`, `task list [projectId]|create <projectId> <title> [-d desc]|show <id>|status <id> <todo|in-progress|done>|delete <id>`, `milestone list <projectId>|add <projectId> <date> <title>|update <projectId> <index> <future|active|done>`, `subtask add <taskId> <text>|toggle <taskId> <index>`.
+- Invalid status, invalid or out-of-range index, and missing IDs write the error to stderr and exit with a nonzero code. Assert both stderr text and exit code. Successful commands keep exit 0.
+- `project show` prints `Risks:` from the project's `## Risk` section when risks exist. The CLI has no risk add command (FR-07 code only), so a risk journey seeds `## Risk` lines in the project markdown first.
 
 ### TUI recipe (existing harness, no new harness code)
 
@@ -67,7 +67,7 @@ Standard: exercise the real user path, capture the action **and** the resulting 
 
 - CLI proof: the full transcript (command, stdout, stderr, exit code) plus the markdown file(s) the command wrote or deleted. A mutation is proven only when a **second, independent view** agrees — a later CLI command (`show`/`list` in a new process) or the file content itself.
 - TUI proof: the frame before/after the keypress sequence **and** `readFile` contents. Screen-only assertions do not prove auto-save (NFR-03: every change hits disk immediately).
-- Deletion evidence: `deleteFileFromDisk` writes an empty tombstone file rather than unlinking (`src/storage/crud.ts`). Assert the deleted ID's file is empty (or absent from a reload's lists), never that the path does not exist.
+- Deletion evidence: `deleteFileFromDisk` unlinks the file with `unlinkSync` and tolerates an already-missing file (`src/storage/crud.ts`). Assert the deleted ID's path does not exist, and confirm with a second CLI process or disk listing that the ID is absent from lists as well.
 - No mocks on the persistence path: the harness uses the real store, parser, and filesystem in a temp dir. Mock only at a boundary the production code already isolates.
 - Save proof artifacts under `.agents/skills/verify/artifacts/<run-id>/` where `<run-id>` is `YYYYMMDD-HHMMSS-<feature>`. Name files by feature and step, e.g. `cli-crud/transcript.txt`, `cli-crud/task-after-status.md`, `dashboard/final-frame.txt`. State the feature file and entry point used with every artifact.
 

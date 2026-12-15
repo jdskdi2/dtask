@@ -5,7 +5,7 @@ A user can create, list, inspect, re-status, and delete projects and their tasks
 ## Sub-features
 
 - `project-create-list` creates a project and lists it in a later process.
-- `project-show` shows project detail including its tasks and milestone counts.
+- `project-show` shows project detail including milestones, risks, and tasks.
 - `task-create-list-show` creates a task in a project and reads it back by list and by ID.
 - `task-status` sets todo/in-progress/done and rejects invalid status text.
 - `project-task-delete` deletes a task, then a project with its tasks, proven from a second view.
@@ -32,14 +32,16 @@ Preconditions:
 - **Read back.** Run `npx tsx src/cli/index.ts task list "$PID"` — contains `TID  Verify task`. Run `npx tsx src/cli/index.ts task show "$TID"` — shows `# Verify task`, `Status: ○ todo`, and `check the saved file`. Run `npx tsx src/cli/index.ts project show "$PID"` — `Tasks (1)` lists `Verify task [todo]`.
 - **Side effect on disk.** Read `$DTASK_PROJECTS_DIR/$TID.md`: frontmatter has `id: $TID`, `status: todo`, `project: $PID`; body has `# Verify task`. Read `$DTASK_PROJECTS_DIR/$PID.md`: its `## Tasks` section contains `- [[$TID]]`.
 - **Set status.** Run `npx tsx src/cli/index.ts task status "$TID" done`. Stdout: `Updated task $TID → done`. The task file now has `status: done` and a `completedAt:` line; a fresh `task show` agrees.
-- **Invalid status.** Run `npx tsx src/cli/index.ts task status "$TID" bogus`. Stdout prints `Invalid status: bogus. Use: todo, in-progress, done` (exit code is still `0` — assert the text). The file still says `status: done`.
-- **Delete task.** Run `npx tsx src/cli/index.ts task delete "$TID"`. A fresh `task list "$PID"` prints `No tasks found.` and the task file at `$DTASK_PROJECTS_DIR/$TID.md` is empty (tombstone), not missing.
-- **Delete project.** Run `npx tsx src/cli/index.ts project delete "$PID"`. A fresh `project list` prints `No projects found.`
+- **Project risks.** The CLI has no risk add command. Append `## Risk` with `- [ ] High: Payment API dependency`, `- [p] Medium: Designer shortage`, and `- [x] Low: Slow CI` to `$DTASK_PROJECTS_DIR/$PID.md`, then run `project show "$PID"`. Stdout contains `Risks:` with `○ High:`, `◐ Medium:`, and `● Low:` lines.
+- **Invalid status.** Run `npx tsx src/cli/index.ts task status "$TID" bogus`. Stdout is empty, stderr prints `Invalid status: bogus. Use: todo, in-progress, done`, and the exit code is nonzero. The file still says `status: done`.
+- **Missing IDs.** Run a command with a nonexistent project or task ID, for example `task show task-missing` or `task list proj-missing`. Stderr prints `Task "task-missing" not found.` or `Project "proj-missing" not found.` and the exit code is nonzero.
+- **Delete task.** Run `npx tsx src/cli/index.ts task delete "$TID"`. A fresh `task list "$PID"` prints `No tasks found.` and the task file at `$DTASK_PROJECTS_DIR/$TID.md` does not exist (unlinked).
+- **Delete project.** Run `npx tsx src/cli/index.ts project delete "$PID"`. A fresh `project list` prints `No projects found.` and `$DTASK_PROJECTS_DIR/$PID.md` does not exist.
 - **Proof.** Save the transcript (every command with stdout/stderr/exit code) and copies of the project/task files after create and after status change under `artifacts/<run-id>/cli-crud/`.
 
 ## Gotchas
 
 - Without `DTASK_PROJECTS_DIR` the CLI silently uses `./projects` — a proof run there mutates real user data.
-- Not-found and invalid-status paths print a message but exit `0`; exit code alone proves nothing.
-- Deletion leaves an empty tombstone file; assert emptiness or absence from listings, never path absence.
+- Not-found, invalid-status, and invalid-index paths write to stderr and exit nonzero; assert stderr text and exit status together.
+- Deletion unlinks files; assert the path is absent from disk and absent from a fresh process's listing.
 - IDs are random per creation (`generateId`); interpolate captured IDs, never literal `proj-...` values.
