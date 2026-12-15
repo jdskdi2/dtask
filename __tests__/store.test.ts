@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { readFileSync, rmSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getStore, resetStore } from '../src/core/store.ts';
 import type { StoreData } from '../src/core/types.ts';
 
-const TEST_PROJECTS_DIR = join(import.meta.dirname, 'testprojects');
+let TEST_PROJECTS_DIR = '';
 
 function readMarkdown(id: string): string {
   return readFileSync(join(TEST_PROJECTS_DIR, `${id}.md`), 'utf-8');
@@ -97,16 +98,14 @@ function recordSnapshots(store: ReturnType<typeof getStore>): StoreData[] {
 }
 
 beforeEach(() => {
-  if (!existsSync(TEST_PROJECTS_DIR)) {
-    mkdirSync(TEST_PROJECTS_DIR, { recursive: true });
-  }
+  TEST_PROJECTS_DIR = mkdtempSync(join(tmpdir(), 'dtask-store-'));
   process.env.DTASK_PROJECTS_DIR = TEST_PROJECTS_DIR;
   resetStore();
 });
 
 afterEach(() => {
   if (existsSync(TEST_PROJECTS_DIR)) {
-    rmSync(TEST_PROJECTS_DIR, { recursive: true, force: true });
+    rmSync(TEST_PROJECTS_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
   delete process.env.DTASK_PROJECTS_DIR;
   resetStore();
