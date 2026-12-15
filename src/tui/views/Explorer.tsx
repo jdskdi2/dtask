@@ -20,6 +20,7 @@ interface ExplorerProps {
 
 type TextInput =
   | { mode: 'edit'; taskId: string; value: string }
+  | { mode: 'edit-description'; taskId: string; value: string }
   | { mode: 'new-task'; projectId: string; step: 'title'; value: string }
   | { mode: 'new-task'; projectId: string; step: 'due'; title: string; value: string; error?: string }
   | { mode: 'new-project'; value: string };
@@ -37,6 +38,7 @@ export function Explorer({ store, target, onTargetHandled, onTextInputChange }: 
   const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);
   const [detailScroll, setDetailScroll] = useState(0);
   const [textInput, setTextInput] = useState<TextInput | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<FlatItem | null>(null);
   const { stdout } = useStdout();
 
@@ -108,11 +110,18 @@ export function Explorer({ store, target, onTargetHandled, onTextInputChange }: 
   }
 
   useInput((_input: string, key) => {
+    if (notice) setNotice(null);
     if (textInput) {
       if (key.escape) { setTextInput(null); onTextInputChange?.(false); return; }
       if (key.return) {
         if (textInput.mode === 'edit') {
           store.updateTaskTitle(textInput.taskId, textInput.value);
+          setTextInput(null);
+          onTextInputChange?.(false);
+          return;
+        }
+        if (textInput.mode === 'edit-description') {
+          store.updateTaskDescription(textInput.taskId, textInput.value);
           setTextInput(null);
           onTextInputChange?.(false);
           return;
@@ -212,6 +221,19 @@ export function Explorer({ store, target, onTargetHandled, onTextInputChange }: 
           onTextInputChange?.(true);
         }
       }
+    } else if (_input === 'E') {
+      const item = flatItems[focusIdx];
+      if (item && item.type === 'task') {
+        const task = store.getTask(item.id);
+        if (task) {
+          if (task.description.includes('\n')) {
+            setNotice("Multi-line descriptions can't be edited here — use Obsidian or Ctrl+E");
+          } else {
+            setTextInput({ mode: 'edit-description', taskId: task.id, value: task.description });
+            onTextInputChange?.(true);
+          }
+        }
+      }
     } else if (_input === 'd') {
       const item = flatItems[focusIdx];
       if (item) {
@@ -296,6 +318,17 @@ export function Explorer({ store, target, onTargetHandled, onTextInputChange }: 
       <Box paddingX={1}>
         <Text color={colors.primary}>edit title: {textInput.value}</Text>
         <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
+      </Box>
+    )}
+    {textInput?.mode === 'edit-description' && (
+      <Box paddingX={1}>
+        <Text color={colors.primary}>edit description: {textInput.value}</Text>
+        <Text color={colors.textMuted}>  (Enter 저장 / Esc 취소)</Text>
+      </Box>
+    )}
+    {notice && (
+      <Box paddingX={1}>
+        <Text color={colors.danger}>{notice}</Text>
       </Box>
     )}
     {textInput?.mode === 'new-task' && textInput.step === 'title' && (

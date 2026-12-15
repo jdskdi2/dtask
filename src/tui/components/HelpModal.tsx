@@ -42,7 +42,8 @@ export function HelpModal({ onClose: _onClose }: HelpModalProps) {
         <Text color={colors.text}>  <Text color={colors.primary}>Space</Text>   Cycle task status</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>N</Text>      New project</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>n</Text>      New task</Text>
-        <Text color={colors.text}>  <Text color={colors.primary}>e</Text>      Edit task</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>e</Text>      Edit title</Text>
+        <Text color={colors.text}>  <Text color={colors.primary}>E</Text>      Edit description</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>Ctrl+E</Text>  Open in external editor</Text>
         <Text color={colors.text}>  <Text color={colors.primary}>d</Text>      Delete</Text>
       </Box>
