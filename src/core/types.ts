@@ -30,6 +30,11 @@ export interface Risk {
   status: RiskStatus;
 }
 
+export interface PreservedMarkdown {
+  frontmatter?: string[];
+  sections?: string[];
+}
+
 export interface Project {
   id: string;
   created: string;
@@ -43,6 +48,7 @@ export interface Project {
   taskIds: string[];
   github?: string;
   localDir?: string;
+  preserved?: PreservedMarkdown;
 }
 
 export interface Task {
@@ -59,6 +65,7 @@ export interface Task {
   completedAt?: string;
   inlineSubtasks: InlineSubtask[];
   fileSubtaskIds: string[];
+  preserved?: PreservedMarkdown;
 }
 
 export type StoreData = {

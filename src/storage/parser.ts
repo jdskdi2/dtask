@@ -1,6 +1,6 @@
-import type { Project, Task, TaskStatus, MilestoneStatus, InlineSubtask, Milestone, MilestoneChange, Risk, RiskSeverity, RiskStatus } from '../core/types.ts';
+import type { Project, Task, TaskStatus, MilestoneStatus, InlineSubtask, Milestone, MilestoneChange, Risk, RiskSeverity, RiskStatus, PreservedMarkdown } from '../core/types.ts';
 
-const FM_RE = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
+const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---(?:\n([\s\S]*))?$/;
 const ID_RE = /^id:\s*(.+)$/m;
 const CREATED_RE = /^created:\s*(.+)$/m;
 const MODIFIED_RE = /^modified:\s*(.+)$/m;
@@ -12,14 +12,34 @@ const DUE_DATE_RE = /^dueDate:\s*(.+)$/m;
 const COMPLETED_AT_RE = /^completedAt:\s*(.+)$/m;
 const GITHUB_RE = /^github:\s*(.+)$/m;
 const LOCAL_DIR_RE = /^localDir:\s*(.+)$/m;
-const H1_RE = /^# (.+)$/m;
-const DESC_RE = /^## Description\n([\s\S]*?)(?=\n## |$)/m;
-const MILESTONE_RE_G = /^-\s*\[([ x>])\]\s*(\d{4}-\d{2}-\d{2}):\s*(.+)$/gm;
-const MS_CHANGE_RE_G = /^-\s*(\d{4}-\d{2}-\d{2}):\s*(.+)$/gm;
-const TASK_LINK_RE_G = /^- \[\[(.+?)\]\]$/gm;
-const RISK_RE_G = /^-\s*\[([ xp])\]\s*(High|Medium|Low):\s*(.+)$/gim;
-const SUBTASK_CHECK_RE_G = /^- \[([ xX])\] (.+)$/gm;
-const SUBTASK_FILE_RE_G = /^- \[\[(.+?)\]\]$/gm;
+const H1_RE = /^# (.+)$/;
+const SECTION_RE = /^## (.+)$/;
+const MILESTONE_RE = /^-\s*\[([ x>])\]\s*(\d{4}-\d{2}-\d{2}):\s*(.+)$/;
+const MS_CHANGE_RE = /^-\s*(\d{4}-\d{2}-\d{2}):\s*(.+)$/;
+const TASK_LINK_RE = /^- \[\[(.+?)\]\]$/;
+const RISK_RE = /^-\s*\[([ xp])\]\s*(High|Medium|Low):\s*(.+)$/i;
+const SUBTASK_CHECK_RE = /^- \[([ xX])\] (.+)$/;
+const SUBTASK_FILE_RE = /^- \[\[(.+?)\]\]$/;
+const FRONTMATTER_KEY_RE = /^([^:\s]+)\s*:/;
+
+const PROJECT_KEYS = new Set(['id', 'created', 'modified', 'tags', 'github', 'localDir']);
+const TASK_KEYS = new Set([
+  'id',
+  'created',
+  'modified',
+  'tags',
+  'status',
+  'parent',
+  'project',
+  'dueDate',
+  'completedAt',
+]);
+const PROJECT_SECTIONS = new Set(['Description', 'Milestones', 'Milestone Changes', 'Risk', 'Tasks']);
+const TASK_SECTIONS = new Set(['Description', 'Subtasks']);
+
+function normalizeNewlines(content: string): string {
+  return content.replace(/\r\n?/g, '\n');
+}
 
 function parseTags(raw: string): string[] {
   if (!raw) return [];
@@ -35,6 +55,77 @@ export interface ParseResult {
   project?: Project;
   task?: Task;
   errors: ParseError[];
+}
+
+interface RawSection {
+  heading: string;
+  headingLine: string;
+  lines: string[];
+}
+
+function splitBody(body: string): { preamble: string[]; sections: RawSection[] } {
+  const preamble: string[] = [];
+  const sections: RawSection[] = [];
+  let current: RawSection | undefined;
+
+  for (const line of body.split('\n')) {
+    const heading = SECTION_RE.exec(line);
+    if (heading) {
+      current = {
+        heading: (heading[1] || '').trim(),
+        headingLine: line,
+        lines: [],
+      };
+      sections.push(current);
+    } else if (current) {
+      current.lines.push(line);
+    } else {
+      preamble.push(line);
+    }
+  }
+
+  return { preamble, sections };
+}
+
+function extractTitle(preamble: string[]): string | undefined {
+  for (const line of preamble) {
+    const match = H1_RE.exec(line);
+    if (match) return (match[1] || '').trim();
+  }
+  return undefined;
+}
+
+function extractSectionText(lines: string[]): string {
+  return lines.join('\n').trim();
+}
+
+function collectPreservedFrontmatter(fmBody: string, knownKeys: ReadonlySet<string>): string[] | undefined {
+  const preserved: string[] = [];
+  for (const line of fmBody.split('\n')) {
+    if (line.trim() === '') continue;
+    const keyMatch = FRONTMATTER_KEY_RE.exec(line);
+    if (!keyMatch || !knownKeys.has(keyMatch[1] || '')) preserved.push(line);
+  }
+  return preserved.length > 0 ? preserved : undefined;
+}
+
+function collectPreservedSections(sections: RawSection[], knownSections: ReadonlySet<string>): string[] | undefined {
+  const preserved: string[] = [];
+  for (const section of sections) {
+    if (knownSections.has(section.heading)) continue;
+    const lines = [...section.lines];
+    while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+    preserved.push([section.headingLine, ...lines].join('\n'));
+  }
+  return preserved.length > 0 ? preserved : undefined;
+}
+
+function buildPreserved(frontmatter: string[] | undefined, sections: string[] | undefined): PreservedMarkdown | undefined {
+  if (!frontmatter && !sections) return undefined;
+  const preserved: PreservedMarkdown = {};
+  if (frontmatter) preserved.frontmatter = frontmatter;
+  if (sections) preserved.sections = sections;
+  return preserved;
 }
 
 function extractField(text: string | undefined, re: RegExp): string | undefined {
@@ -53,7 +144,7 @@ function today(): string {
 
 export function parseProject(content: string, fileId: string): ParseResult {
   const errors: ParseError[] = [];
-  const fm = FM_RE.exec(content);
+  const fm = FRONTMATTER_RE.exec(normalizeNewlines(content));
 
   if (!fm) {
     errors.push({ file: fileId, message: 'no frontmatter found' });
@@ -67,43 +158,69 @@ export function parseProject(content: string, fileId: string): ParseResult {
   const modified = extractField(fmBody, MODIFIED_RE) || today();
   const tags = parseTags(extractField(fmBody, TAGS_RE) || '');
 
-  const title = extractField(body, H1_RE) || fileId;
-  const description = extractField(body, DESC_RE) || '';
+  const { preamble, sections } = splitBody(body);
+  const title = extractTitle(preamble) || fileId;
+  let description: string | undefined;
 
   const milestones: Milestone[] = [];
-  let mm: RegExpExecArray | null;
-  while ((mm = MILESTONE_RE_G.exec(body)) !== null) {
-    const m1 = mm[1] || '';
-    const status: MilestoneStatus = m1 === 'x' ? 'done' : m1 === '>' ? 'active' : 'future';
-    milestones.push({
-      status,
-      date: mm[2] || '',
-      title: mm[3] || '',
-    });
-  }
-
   const milestoneChanges: MilestoneChange[] = [];
-  while ((mm = MS_CHANGE_RE_G.exec(body)) !== null) {
-    milestoneChanges.push({
-      date: mm[1] || '',
-      description: mm[2] || '',
-    });
-  }
-
   const risks: Risk[] = [];
-  while ((mm = RISK_RE_G.exec(body)) !== null) {
-    const statusSym = mm[1] || ' ';
-    const status: RiskStatus = statusSym === 'x' ? 'closed' : statusSym === 'p' ? 'progress' : 'open';
-    risks.push({
-      severity: (mm[2] || '').toLowerCase() as RiskSeverity,
-      description: mm[3] || '',
-      status,
-    });
-  }
-
   const taskIds: string[] = [];
-  while ((mm = TASK_LINK_RE_G.exec(body)) !== null) {
-    taskIds.push(mm[1] || '');
+
+  for (const section of sections) {
+    if (section.heading === 'Description') {
+      if (description === undefined) description = extractSectionText(section.lines);
+      continue;
+    }
+
+    if (section.heading === 'Milestones') {
+      for (const line of section.lines) {
+        const match = MILESTONE_RE.exec(line);
+        if (!match) continue;
+        const symbol = match[1] || '';
+        const status: MilestoneStatus = symbol === 'x' ? 'done' : symbol === '>' ? 'active' : 'future';
+        milestones.push({
+          status,
+          date: match[2] || '',
+          title: match[3] || '',
+        });
+      }
+      continue;
+    }
+
+    if (section.heading === 'Milestone Changes') {
+      for (const line of section.lines) {
+        const match = MS_CHANGE_RE.exec(line);
+        if (!match) continue;
+        milestoneChanges.push({
+          date: match[1] || '',
+          description: match[2] || '',
+        });
+      }
+      continue;
+    }
+
+    if (section.heading === 'Risk') {
+      for (const line of section.lines) {
+        const match = RISK_RE.exec(line);
+        if (!match) continue;
+        const statusSym = match[1] || ' ';
+        const status: RiskStatus = statusSym === 'x' ? 'closed' : statusSym === 'p' ? 'progress' : 'open';
+        risks.push({
+          severity: (match[2] || '').toLowerCase() as RiskSeverity,
+          description: match[3] || '',
+          status,
+        });
+      }
+      continue;
+    }
+
+    if (section.heading === 'Tasks') {
+      for (const line of section.lines) {
+        const match = TASK_LINK_RE.exec(line);
+        if (match) taskIds.push(match[1] || '');
+      }
+    }
   }
 
   const github = extractField(fmBody, GITHUB_RE) || undefined;
@@ -115,7 +232,7 @@ export function parseProject(content: string, fileId: string): ParseResult {
     modified,
     tags,
     title,
-    description,
+    description: description ?? '',
     milestones,
     milestoneChanges,
     risks,
@@ -124,12 +241,18 @@ export function parseProject(content: string, fileId: string): ParseResult {
     localDir,
   };
 
+  const preserved = buildPreserved(
+    collectPreservedFrontmatter(fmBody, PROJECT_KEYS),
+    collectPreservedSections(sections, PROJECT_SECTIONS),
+  );
+  if (preserved) project.preserved = preserved;
+
   return { project, errors };
 }
 
 export function parseTask(content: string, fileId: string): ParseResult {
   const errors: ParseError[] = [];
-  const fm = FM_RE.exec(content);
+  const fm = FRONTMATTER_RE.exec(normalizeNewlines(content));
 
   if (!fm) {
     errors.push({ file: fileId, message: 'no frontmatter found' });
@@ -148,21 +271,33 @@ export function parseTask(content: string, fileId: string): ParseResult {
   const dueDate = extractField(fmBody, DUE_DATE_RE) || undefined;
   const completedAt = extractField(fmBody, COMPLETED_AT_RE) || undefined;
 
-  const title = extractField(body, H1_RE) || fileId;
-  const description = extractField(body, DESC_RE) || '';
+  const { preamble, sections } = splitBody(body);
+  const title = extractTitle(preamble) || fileId;
+  let description: string | undefined;
 
   const inlineSubtasks: InlineSubtask[] = [];
-  let sm: RegExpExecArray | null;
-  while ((sm = SUBTASK_CHECK_RE_G.exec(body)) !== null) {
-    inlineSubtasks.push({
-      done: (sm[1] || '').toLowerCase() === 'x',
-      text: sm[2] || '',
-    });
-  }
-
   const fileSubtaskIds: string[] = [];
-  while ((sm = SUBTASK_FILE_RE_G.exec(body)) !== null) {
-    fileSubtaskIds.push(sm[1] || '');
+
+  for (const section of sections) {
+    if (section.heading === 'Description') {
+      if (description === undefined) description = extractSectionText(section.lines);
+      continue;
+    }
+
+    if (section.heading === 'Subtasks') {
+      for (const line of section.lines) {
+        const checkMatch = SUBTASK_CHECK_RE.exec(line);
+        if (checkMatch) {
+          inlineSubtasks.push({
+            done: (checkMatch[1] || '').toLowerCase() === 'x',
+            text: checkMatch[2] || '',
+          });
+          continue;
+        }
+        const fileMatch = SUBTASK_FILE_RE.exec(line);
+        if (fileMatch) fileSubtaskIds.push(fileMatch[1] || '');
+      }
+    }
   }
 
   const task: Task = {
@@ -171,7 +306,7 @@ export function parseTask(content: string, fileId: string): ParseResult {
     modified,
     tags,
     title,
-    description,
+    description: description ?? '',
     status,
     parent,
     project,
@@ -180,6 +315,12 @@ export function parseTask(content: string, fileId: string): ParseResult {
     inlineSubtasks,
     fileSubtaskIds,
   };
+
+  const preserved = buildPreserved(
+    collectPreservedFrontmatter(fmBody, TASK_KEYS),
+    collectPreservedSections(sections, TASK_SECTIONS),
+  );
+  if (preserved) task.preserved = preserved;
 
   return { task, errors };
 }
@@ -201,6 +342,7 @@ export function serializeProject(p: Project): string {
   lines.push(`tags: [${p.tags.join(', ')}]`);
   if (p.github) lines.push(`github: ${p.github}`);
   if (p.localDir) lines.push(`localDir: ${p.localDir}`);
+  if (p.preserved?.frontmatter) lines.push(...p.preserved.frontmatter);
   lines.push('---');
   lines.push('');
   lines.push(`# ${p.title}`);
@@ -244,6 +386,11 @@ export function serializeProject(p: Project): string {
     lines.push('');
   }
 
+  for (const section of p.preserved?.sections ?? []) {
+    lines.push(section);
+    lines.push('');
+  }
+
   return lines.join('\n');
 }
 
@@ -267,6 +414,7 @@ export function serializeTask(t: Task): string {
   if (t.completedAt) {
     lines.push(`completedAt: ${t.completedAt}`);
   }
+  if (t.preserved?.frontmatter) lines.push(...t.preserved.frontmatter);
   lines.push('---');
   lines.push('');
   lines.push(`# ${t.title}`);
@@ -286,6 +434,11 @@ export function serializeTask(t: Task): string {
     lines.push('');
   }
 
+  for (const section of t.preserved?.sections ?? []) {
+    lines.push(section);
+    lines.push('');
+  }
+
   return lines.join('\n');
 }
 
@@ -295,9 +448,10 @@ export function generateId(prefix: string = 'item'): string {
 }
 
 export function detectFileType(content: string): 'project' | 'task' | 'unknown' {
-  if (content.includes('## Milestones')) return 'project';
-  if (content.includes('## Subtasks') || /^status:/m.test(content)) return 'task';
-  if (/^tags:\s*\[.*?\bproject\b.*?\]/m.test(content)) return 'project';
-  if (/^tags:\s*\[.*?\btask\b.*?\]/m.test(content)) return 'task';
+  const normalized = normalizeNewlines(content);
+  if (/^## Milestones\s*$/m.test(normalized)) return 'project';
+  if (/^## Subtasks\s*$/m.test(normalized) || /^status:/m.test(normalized)) return 'task';
+  if (/^tags:\s*\[.*?\bproject\b.*?\]/m.test(normalized)) return 'project';
+  if (/^tags:\s*\[.*?\btask\b.*?\]/m.test(normalized)) return 'task';
   return 'unknown';
 }

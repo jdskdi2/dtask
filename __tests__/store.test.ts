@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync, rmSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getStore, resetStore } from '../src/core/store.ts';
+import type { StoreData } from '../src/core/types.ts';
 
 const TEST_PROJECTS_DIR = join(import.meta.dirname, 'testprojects');
 
@@ -53,6 +54,47 @@ tags: [task]
 ## Description
 No project
 `;
+
+function snapshotProblems(data: StoreData): string[] {
+  const problems: string[] = [];
+  for (const project of Object.values(data.projects)) {
+    if (new Set(project.taskIds).size !== project.taskIds.length) {
+      problems.push(`project ${project.id} has duplicate taskIds`);
+    }
+    for (const taskId of project.taskIds) {
+      const task = data.tasks[taskId];
+      if (!task) problems.push(`project ${project.id} lists missing task ${taskId}`);
+      else if (task.project !== project.id) problems.push(`project ${project.id} lists task ${taskId} with project ${task.project}`);
+    }
+  }
+  for (const task of Object.values(data.tasks)) {
+    if (task.project) {
+      const project = data.projects[task.project];
+      if (!project) problems.push(`task ${task.id} references missing project ${task.project}`);
+      else if (!project.taskIds.includes(task.id)) problems.push(`task ${task.id} missing from project ${task.project}.taskIds`);
+    }
+    if (task.parent) {
+      if (task.parent === task.id) problems.push(`task ${task.id} is its own parent`);
+      const parent = data.tasks[task.parent];
+      if (!parent) problems.push(`task ${task.id} references missing parent ${task.parent}`);
+      else if (!parent.fileSubtaskIds.includes(task.id)) problems.push(`task ${task.id} missing from parent ${task.parent}.fileSubtaskIds`);
+    }
+    for (const subtaskId of task.fileSubtaskIds) {
+      const child = data.tasks[subtaskId];
+      if (!child) problems.push(`task ${task.id} lists missing subtask ${subtaskId}`);
+      else if (child.parent !== task.id) problems.push(`task ${task.id} lists subtask ${subtaskId} with parent ${child.parent}`);
+    }
+  }
+  return problems;
+}
+
+function recordSnapshots(store: ReturnType<typeof getStore>): StoreData[] {
+  const snapshots: StoreData[] = [];
+  store.subscribe(() => {
+    snapshots.push(JSON.parse(JSON.stringify(store.getData())) as StoreData);
+  });
+  return snapshots;
+}
 
 beforeEach(() => {
   if (!existsSync(TEST_PROJECTS_DIR)) {
@@ -505,6 +547,107 @@ describe('Store disk refresh', () => {
     store.createProjectFromDir();
     expect(store.getProjects()).toHaveLength(2);
     expect(store.getTasks()).toHaveLength(1);
+  });
+});
+
+describe('Store load errors', () => {
+  it('exposes parse errors from initial load and clears them after a clean refresh', () => {
+    writeFileSync(join(TEST_PROJECTS_DIR, 'proj-broken.md'), 'tags: [project]\nno frontmatter here\n', 'utf-8');
+
+    const store = getStore();
+    expect(store.getLoadErrors()).toEqual([{ file: 'proj-broken', message: 'no frontmatter found' }]);
+    expect(store.getProjects()).toEqual([]);
+
+    writeFileSync(
+      join(TEST_PROJECTS_DIR, 'proj-broken.md'),
+      EXTERNAL_PROJECT.replace('proj-external', 'proj-broken'),
+      'utf-8',
+    );
+    store.refreshFromDisk();
+
+    expect(store.getLoadErrors()).toEqual([]);
+    expect(store.getProject('proj-broken')?.title).toBe('External');
+  });
+});
+
+describe('Store emit consistency', () => {
+  it('emits one consistent snapshot for addFileSubtask and reparenting', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const parent = store.createTask(p.id, 'Parent');
+    const nextParent = store.createTask(p.id, 'Next parent');
+    const child = store.createTask(p.id, 'Child');
+    const snapshots = recordSnapshots(store);
+
+    store.addFileSubtask(parent.id, child.id);
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshotProblems(snapshots[0]!)).toEqual([]);
+    expect(snapshots[0]!.tasks[parent.id]!.fileSubtaskIds).toEqual([child.id]);
+    expect(snapshots[0]!.tasks[child.id]!.parent).toBe(parent.id);
+
+    snapshots.length = 0;
+    store.addFileSubtask(nextParent.id, child.id);
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshotProblems(snapshots[0]!)).toEqual([]);
+    expect(snapshots[0]!.tasks[parent.id]!.fileSubtaskIds).toEqual([]);
+    expect(snapshots[0]!.tasks[nextParent.id]!.fileSubtaskIds).toEqual([child.id]);
+    expect(snapshots[0]!.tasks[child.id]!.parent).toBe(nextParent.id);
+  });
+
+  it('emits one consistent snapshot for deleteTask of a child and of a parent', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    const parent = store.createTask(p.id, 'Parent');
+    const child = store.createTask(p.id, 'Child');
+    const grandchild = store.createTask(p.id, 'Grandchild');
+    store.addFileSubtask(parent.id, child.id);
+    const snapshots = recordSnapshots(store);
+
+    store.deleteTask(child.id);
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshotProblems(snapshots[0]!)).toEqual([]);
+    expect(snapshots[0]!.tasks[child.id]).toBeUndefined();
+    expect(snapshots[0]!.projects[p.id]!.taskIds).toEqual([parent.id, grandchild.id]);
+    expect(snapshots[0]!.tasks[parent.id]!.fileSubtaskIds).toEqual([]);
+
+    snapshots.length = 0;
+    store.addFileSubtask(parent.id, grandchild.id);
+    snapshots.length = 0;
+    store.deleteTask(parent.id);
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshotProblems(snapshots[0]!)).toEqual([]);
+    expect(snapshots[0]!.tasks[parent.id]).toBeUndefined();
+    expect(snapshots[0]!.tasks[grandchild.id]!.parent).toBeUndefined();
+    expect(snapshots[0]!.projects[p.id]!.taskIds).toEqual([grandchild.id]);
+  });
+
+  it('emits once for createTask and deleteProject when surviving links change', () => {
+    const store = getStore();
+    const p1 = store.createProject('P1', '');
+    const p2 = store.createProject('P2', '');
+    const parent = store.createTask(p1.id, 'Parent');
+    const child = store.createTask(p2.id, 'Child');
+    store.addFileSubtask(parent.id, child.id);
+    const snapshots = recordSnapshots(store);
+
+    store.createTask(p2.id, 'New task');
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshotProblems(snapshots[0]!)).toEqual([]);
+    expect(snapshots[0]!.projects[p2.id]!.taskIds).toHaveLength(2);
+
+    snapshots.length = 0;
+    store.deleteProject(p1.id);
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshotProblems(snapshots[0]!)).toEqual([]);
+    expect(snapshots[0]!.projects[p1.id]).toBeUndefined();
+    expect(snapshots[0]!.tasks[parent.id]).toBeUndefined();
+    expect(snapshots[0]!.tasks[child.id]!.parent).toBeUndefined();
   });
 });
 

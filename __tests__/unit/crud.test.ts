@@ -191,8 +191,60 @@ describe('listing and loading files', () => {
     const freshDir = join(dir, 'fresh');
     process.env.DTASK_PROJECTS_DIR = freshDir;
 
-    expect(loadAllFromDisk()).toEqual({ projects: [], tasks: [] });
+    expect(loadAllFromDisk()).toEqual({ projects: [], tasks: [], errors: [] });
     expect(existsSync(freshDir)).toBe(true);
+  });
+
+  it('collects parse errors for malformed files while still skipping them', () => {
+    writeProjectToDisk(makeProject());
+    writeFileSync(join(dir, 'proj-broken.md'), 'tags: [project]\nno frontmatter here\n', 'utf-8');
+    writeFileSync(join(dir, 'task-broken.md'), 'tags: [task]\nno frontmatter here\n', 'utf-8');
+
+    const { projects, tasks, errors } = loadAllFromDisk();
+
+    expect(projects.map(project => project.id)).toEqual(['proj-a']);
+    expect(tasks).toEqual([]);
+    expect(errors).toHaveLength(2);
+    expect(errors).toEqual(expect.arrayContaining([
+      { file: 'proj-broken', message: 'no frontmatter found' },
+      { file: 'task-broken', message: 'no frontmatter found' },
+    ]));
+  });
+
+  it('loads CRLF files and preserves unknown content through disk round-trips', () => {
+    const content = [
+      '---',
+      'id: task-crlf',
+      'created: 2026-01-01',
+      'modified: 2026-01-02',
+      'status: todo',
+      'tags: [task]',
+      'aliases: [keep]',
+      '---',
+      '',
+      '# CRLF task',
+      '',
+      '## Description',
+      'Known',
+      '',
+      '## Notes',
+      '- [ ] not a subtask',
+      '',
+    ].join('\r\n');
+    writeFileSync(join(dir, 'task-crlf.md'), content, 'utf-8');
+
+    const { tasks, errors } = loadAllFromDisk();
+    expect(errors).toEqual([]);
+    expect(tasks).toHaveLength(1);
+    const loaded = tasks[0]!;
+    expect(loaded.inlineSubtasks).toEqual([]);
+    expect(loaded.preserved).toEqual({
+      frontmatter: ['aliases: [keep]'],
+      sections: ['## Notes\n- [ ] not a subtask'],
+    });
+
+    writeTaskToDisk(loaded);
+    expect(readTaskFromDisk('task-crlf')).toEqual(loaded);
   });
 });
 

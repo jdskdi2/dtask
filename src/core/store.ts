@@ -1,5 +1,5 @@
 import type { Project, Task, TaskStatus, StoreData, MilestoneStatus, Milestone, Risk, RiskSeverity, RiskStatus } from './types.ts';
-import { generateId } from '../storage/parser.ts';
+import { generateId, type ParseError } from '../storage/parser.ts';
 import { loadAllFromDisk, writeProjectToDisk, writeTaskToDisk, deleteFileFromDisk } from '../storage/crud.ts';
 
 function today(): string {
@@ -10,8 +10,9 @@ function today(): string {
   return `${y}-${m}-${day}`;
 }
 
-function createStore(initial: StoreData) {
+function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
   const data: StoreData = initial;
+  let loadErrors: ParseError[] = [...initialErrors];
 
   let version = 0;
   const listeners = new Set<() => void>();
@@ -21,25 +22,38 @@ function createStore(initial: StoreData) {
     for (const listener of listeners) listener();
   }
 
-  function persistProject(id: string): void {
+  function writeProject(id: string): void {
     const p = data.projects[id];
-    if (p) {
-      p.modified = today();
-      writeProjectToDisk(p);
-    }
-    emit();
+    if (!p) return;
+    p.modified = today();
+    writeProjectToDisk(p);
   }
 
-  function persistTask(id: string): void {
+  function writeTask(id: string): void {
     const t = data.tasks[id];
-    if (t) {
-      t.modified = today();
-      writeTaskToDisk(t);
+    if (!t) return;
+    t.modified = today();
+    writeTaskToDisk(t);
+  }
+
+  function commit(projectIds: readonly string[], taskIds: readonly string[]): void {
+    const writtenProjects = new Set<string>();
+    for (const id of projectIds) {
+      if (writtenProjects.has(id)) continue;
+      writtenProjects.add(id);
+      writeProject(id);
+    }
+    const writtenTasks = new Set<string>();
+    for (const id of taskIds) {
+      if (writtenTasks.has(id)) continue;
+      writtenTasks.add(id);
+      writeTask(id);
     }
     emit();
   }
 
-  function clearLinksToDeletedTasks(deletedIds: ReadonlySet<string>): void {
+  function clearLinksToDeletedTasks(deletedIds: ReadonlySet<string>): string[] {
+    const changedTaskIds: string[] = [];
     for (const task of Object.values(data.tasks)) {
       let changed = false;
       if (task.parent && deletedIds.has(task.parent)) {
@@ -51,8 +65,9 @@ function createStore(initial: StoreData) {
         task.fileSubtaskIds = remaining;
         changed = true;
       }
-      if (changed) persistTask(task.id);
+      if (changed) changedTaskIds.push(task.id);
     }
+    return changedTaskIds;
   }
 
   return {
@@ -67,6 +82,10 @@ function createStore(initial: StoreData) {
 
     getData(): StoreData {
       return data;
+    },
+
+    getLoadErrors(): ParseError[] {
+      return [...loadErrors];
     },
 
     getProjects(): Project[] {
@@ -94,7 +113,7 @@ function createStore(initial: StoreData) {
       };
       data.projects[id] = project;
       data.projectOrder.push(id);
-      persistProject(id);
+      commit([id], []);
       return project;
     },
 
@@ -109,15 +128,15 @@ function createStore(initial: StoreData) {
       delete data.projects[id];
       data.projectOrder = data.projectOrder.filter(pid => pid !== id);
       deleteFileFromDisk(id);
-      clearLinksToDeletedTasks(deletedTaskIds);
-      emit();
+      const changedTaskIds = clearLinksToDeletedTasks(deletedTaskIds);
+      commit([], changedTaskIds);
     },
 
     addMilestone(projectId: string, date: string, title: string): MilestoneStatus | undefined {
       const p = data.projects[projectId];
       if (!p) return undefined;
       p.milestones.push({ date, title, status: 'future' });
-      persistProject(projectId);
+      commit([projectId], []);
       return 'future';
     },
 
@@ -132,7 +151,7 @@ function createStore(initial: StoreData) {
         });
       }
       old.status = status;
-      persistProject(projectId);
+      commit([projectId], []);
     },
 
     addRisk(projectId: string, severity: RiskSeverity, description: string, status: RiskStatus = 'open'): Risk | undefined {
@@ -140,7 +159,7 @@ function createStore(initial: StoreData) {
       if (!p) return undefined;
       const risk: Risk = { severity, description, status };
       p.risks.push(risk);
-      persistProject(projectId);
+      commit([projectId], []);
       return risk;
     },
 
@@ -148,7 +167,7 @@ function createStore(initial: StoreData) {
       const p = data.projects[projectId];
       if (!p || index < 0 || index >= p.risks.length) return;
       p.risks.splice(index, 1);
-      persistProject(projectId);
+      commit([projectId], []);
     },
 
     getTasks(projectId?: string): Task[] {
@@ -184,12 +203,9 @@ function createStore(initial: StoreData) {
       data.tasks[id] = task;
 
       const p = data.projects[projectId];
-      if (p) {
-        p.taskIds.push(id);
-        persistProject(projectId);
-      }
+      if (p) p.taskIds.push(id);
 
-      persistTask(id);
+      commit(p ? [projectId] : [], [id]);
       return task;
     },
 
@@ -198,7 +214,7 @@ function createStore(initial: StoreData) {
       if (!t) return;
       t.status = status;
       t.completedAt = status === 'done' ? new Date().toISOString() : undefined;
-      persistTask(id);
+      commit([], [id]);
     },
 
     cycleTaskStatus(id: string): TaskStatus {
@@ -209,31 +225,32 @@ function createStore(initial: StoreData) {
       const next = cycle[(idx + 1) % 3] as TaskStatus;
       t.status = next;
       t.completedAt = next === 'done' ? new Date().toISOString() : undefined;
-      persistTask(id);
+      commit([], [id]);
       return next;
     },
 
     deleteTask(id: string): void {
       const t = data.tasks[id];
       if (!t) return;
+      let projectId: string | undefined;
       if (t.project) {
         const p = data.projects[t.project];
         if (p) {
           p.taskIds = p.taskIds.filter(tid => tid !== id);
-          persistProject(p.id);
+          projectId = p.id;
         }
       }
       delete data.tasks[id];
       deleteFileFromDisk(id);
-      clearLinksToDeletedTasks(new Set([id]));
-      emit();
+      const changedTaskIds = clearLinksToDeletedTasks(new Set([id]));
+      commit(projectId ? [projectId] : [], changedTaskIds);
     },
 
     addInlineSubtask(taskId: string, text: string): void {
       const t = data.tasks[taskId];
       if (!t) return;
       t.inlineSubtasks.push({ text, done: false });
-      persistTask(taskId);
+      commit([], [taskId]);
     },
 
     toggleInlineSubtask(taskId: string, index: number): void {
@@ -241,46 +258,49 @@ function createStore(initial: StoreData) {
       if (!t || !t.inlineSubtasks[index]) return;
       const subtask = t.inlineSubtasks[index] as { text: string; done: boolean };
       subtask.done = !subtask.done;
-      persistTask(taskId);
+      commit([], [taskId]);
     },
 
     addFileSubtask(taskId: string, subtaskId: string): void {
       const t = data.tasks[taskId];
       if (!t) return;
       const child = data.tasks[subtaskId];
+      const affected: string[] = [];
       if (child && child.parent && child.parent !== taskId) {
         const oldParent = data.tasks[child.parent];
         if (oldParent) {
           oldParent.fileSubtaskIds = oldParent.fileSubtaskIds.filter(sid => sid !== subtaskId);
-          persistTask(oldParent.id);
+          affected.push(oldParent.id);
         }
       }
       if (!t.fileSubtaskIds.includes(subtaskId)) {
         t.fileSubtaskIds.push(subtaskId);
-        persistTask(taskId);
+        affected.push(taskId);
       }
       if (child) {
         child.parent = taskId;
-        persistTask(subtaskId);
+        affected.push(subtaskId);
       }
+      if (affected.length > 0) commit([], affected);
     },
 
     updateTaskTitle(id: string, title: string): void {
       const t = data.tasks[id];
       if (!t) return;
       t.title = title;
-      persistTask(id);
+      commit([], [id]);
     },
 
     updateTaskDescription(id: string, description: string): void {
       const t = data.tasks[id];
       if (!t) return;
       t.description = description;
-      persistTask(id);
+      commit([], [id]);
     },
 
     refreshFromDisk(): void {
-      const { projects, tasks } = loadAllFromDisk();
+      const { projects, tasks, errors } = loadAllFromDisk();
+      loadErrors = errors;
       data.projects = {};
       data.tasks = {};
       data.projectOrder = [];
@@ -295,7 +315,8 @@ function createStore(initial: StoreData) {
     },
 
     createProjectFromDir(): void {
-      const { projects, tasks } = loadAllFromDisk();
+      const { projects, tasks, errors } = loadAllFromDisk();
+      loadErrors = errors;
       for (const p of projects) {
         if (!data.projects[p.id]) {
           data.projects[p.id] = p;
@@ -318,7 +339,7 @@ let instance: Store | undefined;
 
 export function getStore(): Store {
   if (!instance) {
-    const { projects, tasks } = loadAllFromDisk();
+    const { projects, tasks, errors } = loadAllFromDisk();
     const data: StoreData = {
       projects: {},
       tasks: {},
@@ -331,7 +352,7 @@ export function getStore(): Store {
     for (const t of tasks) {
       data.tasks[t.id] = t;
     }
-    instance = createStore(data);
+    instance = createStore(data, errors);
   }
   return instance;
 }
