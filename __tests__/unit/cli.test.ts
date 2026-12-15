@@ -83,6 +83,61 @@ describe('CLI milestone commands', () => {
 
     expect(readFileSync(join(dir, `${pid}.md`), 'utf-8')).toContain('- [ ] 2026-08-01: Launch');
   }, 30_000);
+
+  it('sets a milestone date with a reason, persists it, and treats the same date as a no-op', () => {
+    const pid = createProject();
+    expect(runCli('milestone', 'add', pid, '2026-08-01', 'Launch').status).toBe(0);
+
+    const updated = runCli('milestone', 'set-date', pid, '0', '2026-09-15', 'vendor', 'delay');
+    expect(updated.status).toBe(0);
+    expect(updated.stdout).toContain('Updated milestone 0 → 2026-09-15');
+
+    const listed = runCli('milestone', 'list', pid);
+    expect(listed.status).toBe(0);
+    expect(listed.stdout).toContain('[0] ○ 2026-09-15: Launch');
+    expect(listed.stdout).not.toContain('2026-08-01');
+
+    const shown = runCli('project', 'show', pid);
+    expect(shown.status).toBe(0);
+    expect(shown.stdout).toContain('2026-09-15: Launch');
+
+    const raw = readFileSync(join(dir, `${pid}.md`), 'utf-8');
+    expect(raw).toContain('- [ ] 2026-09-15: Launch');
+    expect(raw).toContain('## Milestone Changes');
+    const historyLine = raw.split('\n').find(line => line.includes('vendor delay'));
+    expect(historyLine).toBeDefined();
+    expect(historyLine).toContain('Launch');
+    expect(historyLine).toContain('2026-08-01');
+    expect(historyLine).toContain('2026-09-15');
+
+    const sameDate = runCli('milestone', 'set-date', pid, '0', '2026-09-15', 'another', 'reason');
+    expect(sameDate.status).toBe(0);
+    expect(sameDate.stdout).toContain('Updated milestone 0 → 2026-09-15');
+    expect(readFileSync(join(dir, `${pid}.md`), 'utf-8')).toBe(raw);
+  }, 30_000);
+
+  it('rejects invalid milestone set-date inputs on stderr without changing the file', () => {
+    const pid = createProject();
+    expect(runCli('milestone', 'add', pid, '2026-08-01', 'Launch').status).toBe(0);
+    const before = readFileSync(join(dir, `${pid}.md`), 'utf-8');
+
+    const cases: Array<[string[], string]> = [
+      [['milestone', 'set-date', pid, '0', '2026-02-30', 'vendor', 'delay'], 'Invalid date: 2026-02-30. Use: YYYY-MM-DD'],
+      [['milestone', 'set-date', pid, '0', '2026/09/15', 'vendor', 'delay'], 'Invalid date: 2026/09/15. Use: YYYY-MM-DD'],
+      [['milestone', 'set-date', pid, 'abc', '2026-09-15', 'vendor', 'delay'], 'Invalid index: abc'],
+      [['milestone', 'set-date', pid, '9', '2026-09-15', 'vendor', 'delay'], `Milestone index 9 not found in project "${pid}".`],
+      [['milestone', 'set-date', 'missing', '0', '2026-09-15', 'vendor', 'delay'], 'Project "missing" not found.'],
+      [['milestone', 'set-date', pid, '0', '2026-09-15'], 'reason'],
+    ];
+
+    for (const [args, message] of cases) {
+      const result = runCli(...args);
+      expect(result.status, args.join(' ')).not.toBe(0);
+      expect(result.stderr, args.join(' ')).toContain(message);
+      expect(result.stdout, args.join(' ')).not.toContain('Updated milestone');
+      expect(readFileSync(join(dir, `${pid}.md`), 'utf-8'), args.join(' ')).toBe(before);
+    }
+  }, 60_000);
 });
 
 describe('CLI subtask commands', () => {
