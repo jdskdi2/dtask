@@ -209,7 +209,8 @@ export function Explorer({ store, target, onTargetHandled, onTextInputChange }: 
   });
 
   const chromeLines = 6;
-  const detailVisibleLines = Math.max(8, stdout.rows - chromeLines);
+  // Non-TTY stdout (tests, pipes) may report no rows; NaN here would blank the detail pane.
+  const detailVisibleLines = Math.max(8, (Number.isFinite(stdout.rows) ? stdout.rows : 24) - chromeLines);
 
   const focusedItem = flatItems[focusIdx];
   const displayTask = selectedTask || (focusedItem?.type === 'task' ? store.getTask(focusedItem.id) : undefined);

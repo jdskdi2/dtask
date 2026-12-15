@@ -44,16 +44,17 @@ describe('Explorer', () => {
 
     const collapsed = await waitForFrame(ui, f => f.includes('Project Tree'));
     expect(collapsed).toContain('▶ Team');
-    expect(collapsed).not.toContain('Write tests');
+    // Tree rows carry tags (e.g. [urgent]); the detail pane's task list does not.
+    expect(collapsed).not.toContain('Write tests [urgent]');
 
     press(ui, 'right');
-    const expanded = await waitForFrame(ui, f => f.includes('Write tests'));
+    const expanded = await waitForFrame(ui, f => f.includes('Write tests [urgent]'));
     expect(expanded).toContain('▼ Team');
     expect(expanded).toContain('◐ Write tests [urgent]');
     expect(expanded).toContain('○ Review PR []');
 
     press(ui, 'left');
-    const folded = await waitForFrame(ui, f => !f.includes('Write tests'));
+    const folded = await waitForFrame(ui, f => f.includes('▶ Team') && !f.includes('Write tests [urgent]'));
     expect(folded).toContain('▶ Team');
   });
 
@@ -62,7 +63,7 @@ describe('Explorer', () => {
     await waitForFrame(ui, f => f.includes('Project Tree'));
 
     press(ui, 'right');
-    await waitForFrame(ui, f => f.includes('Write tests'));
+    await waitForFrame(ui, f => f.includes('Write tests [urgent]'));
     await settle();
     press(ui, 'j');
     await settle();
@@ -80,7 +81,7 @@ describe('Explorer', () => {
     const ui = render(<Explorer store={env.store} />);
     await waitForFrame(ui, f => f.includes('Project Tree'));
     press(ui, 'right');
-    await waitForFrame(ui, f => f.includes('Write tests'));
+    await waitForFrame(ui, f => f.includes('Write tests [urgent]'));
     await settle();
     press(ui, 'j');
     await settle();
@@ -97,7 +98,7 @@ describe('Explorer', () => {
     const ui = render(<Explorer store={env.store} />);
     await waitForFrame(ui, f => f.includes('Project Tree'));
     press(ui, 'right');
-    await waitForFrame(ui, f => f.includes('Write tests'));
+    await waitForFrame(ui, f => f.includes('Write tests [urgent]'));
     await settle();
     press(ui, 'j');
     await settle();
@@ -155,7 +156,7 @@ describe('Explorer', () => {
     const ui = render(<Explorer store={env.store} />);
     await waitForFrame(ui, f => f.includes('Project Tree'));
     press(ui, 'right');
-    await waitForFrame(ui, f => f.includes('Write tests'));
+    await waitForFrame(ui, f => f.includes('Write tests [urgent]'));
     await settle();
     press(ui, 'j');
     await settle();
@@ -193,7 +194,7 @@ describe('Explorer', () => {
     const ui = render(<Explorer store={env.store} />);
     await waitForFrame(ui, f => f.includes('Project Tree'));
     press(ui, 'right');
-    await waitForFrame(ui, f => f.includes('Write tests'));
+    await waitForFrame(ui, f => f.includes('Write tests [urgent]'));
     await settle();
     press(ui, 'j');
     await settle();
@@ -215,7 +216,7 @@ describe('Explorer', () => {
     const ui = render(<Explorer store={env.store} />);
     await waitForFrame(ui, f => f.includes('Project Tree'));
     press(ui, 'right');
-    await waitForFrame(ui, f => f.includes('Write tests'));
+    await waitForFrame(ui, f => f.includes('Write tests [urgent]'));
     await settle();
     press(ui, 'j');
     await settle();
