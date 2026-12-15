@@ -40,7 +40,7 @@ Notes B-cli-delete: spec told worker `metrics.md` was in coordinator brief; work
 
 ## Final disposition (2026-12-16)
 
-Master after all PR merges: `dab9a3e` (PR #20) + policy commit `f91de67`. This log + `metrics.md` are committed together in the following docs commit.
+Master after all PR merges: `dab9a3e` (PR #20) + policy commit `f91de67` + evaluation-record commit `c1a1e9b`. Addendum 2026-12-16: owner ratified Option A for #11 — ADR 0009 accepted, requirements §1.3 added, issue #11 closed as decided (commit `6e0d374`, followed by this addendum commit).
 
 | Item | Disposition | Evidence |
 |------|-------------|----------|
@@ -54,7 +54,7 @@ Master after all PR merges: `dab9a3e` (PR #20) + policy commit `f91de67`. This l
 | #8 store single emit | Fixed | PR #15 (`541d576`): commit-once persist/emit, subscriber-snapshot tests; residual sequential-write non-atomicity documented in PR |
 | #9 test trust | Fixed | PR #15 (parser/loader tests), PR #14 (tombstone expectations + CLI tests), PR #16 (`6e55fcf` store.test isolation), PR #20 (`npm run check` includes coverage gate); closed manually by coordinator with summary comment |
 | #10 check gate + lightweight path | Fixed | PR #20: `npm run check` script + AGENTS lightweight path (MUST rules unchanged) |
-| #11 scope / v1 core | **Held (owner decision)** | ADR 0009 created as **Proposed**; GitHubStats/`github`/`localDir` deletion not executed — only the execFile injection fix landed (PR #20). Issue stays open for owner ratification of the v1 cut list |
+| #11 scope / v1 core | **Ratified (Option A)** | Owner approved 2026-12-16: ADR 0009 `proposed` → `accepted`, requirements §1.3 declares the v1 core and v2 deferrals (commit `6e0d374`); issue closed as decided. GitHubStats/`github`/`localDir` deletion NOT executed — keep/gate/delete remains a separate v2 decision; only the execFile injection fix landed earlier (PR #20) |
 | #12 dedupe / dead code | Fixed, sweep holds | PR #18 partial (symbols.ts) + PR #19 (`9bfcdc0`): 7 caller-less APIs removed with grep evidence, CLI symbols deduped. Held with rationale: `addFileSubtask` (FR-14/checker), `addRisk`/`removeRisk` (FR-07), `updateTaskDescription` (FR-23), `getData`/`resetStore` (checker/tests) |
 
 Leftover observations (not in the 12, not fixed):
