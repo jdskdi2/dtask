@@ -1,0 +1,91 @@
+# dtask entry-point evidence (#2)
+date: 2026-12-16T00:03:46+09:00
+foreign cwd: /tmp/tmp.EChhP0ZAgu (windows: C:\Users\Doo\AppData\Local\Temp\tmp.EChhP0ZAgu)
+repo: /c/Users/Doo/orca/workspaces/dtask/fix-entry
+dtask on PATH: /c/Users/Doo/AppData/Roaming/npm/dtask
+
+## 1. linked dtask --help (foreign cwd)
+$ dtask --help
+Usage: dtask [options] [command]
+
+Obsidian-compatible markdown task manager
+
+Options:
+  -V, --version  output the version number
+  -h, --help     display help for command
+
+Commands:
+  project        Manage projects
+  task           Manage tasks
+  milestone      Manage project milestones
+  subtask        Manage inline task subtasks
+exit:0
+
+## 2. DTASK_PROJECTS_DIR temp dtask project list
+$ DTASK_PROJECTS_DIR=C:\Users\Doo\AppData\Local\Temp\tmp.EChhP0ZAgu\data dtask project list
+No projects found.
+exit:0
+data dir exists: yes
+foreign ./projects exists: no
+
+## 3. bare dtask, piped stdin/stdout (non-TTY)
+$ timeout 15 dtask < /dev/null | cat
+Usage: dtask [options] [command]
+
+Obsidian-compatible markdown task manager
+
+Options:
+  -V, --version  output the version number
+  -h, --help     display help for command
+
+Commands:
+  project        Manage projects
+  task           Manage tasks
+  milestone      Manage project milestones
+  subtask        Manage inline task subtasks
+exit:0
+foreign ./projects exists: no
+
+## 4. XDG default creation, no env, no ./projects
+$ env -u DTASK_PROJECTS_DIR XDG_CONFIG_HOME=C:\Users\Doo\AppData\Local\Temp\tmp.EChhP0ZAgu\xdg dtask project list
+No projects found.
+exit:0
+xdg dtask/projects exists: yes
+foreign ./projects exists: no
+
+## 5. exit-code propagation through launcher (missing project)
+$ DTASK_PROJECTS_DIR=... dtask project show nope
+Project "nope" not found.
+exit:1
+
+## 6. npm link probe (private:true retained)
+$ npm link (run in repo)
+result: succeeded (see PR body); which dtask: /c/Users/Doo/AppData/Roaming/npm/dtask; dtask --version: 0.1.0
+
+## 7. TTY launch attempt (honest result: could not allocate a TTY in this environment)
+- Attempt A: `printf q | winpty dtask` (foreign cwd, DTASK_PROJECTS_DIR=<temp>/data)
+  result: `winpty: error: cannot start 'dtask': Not found in PATH`, exit 1 (winpty/CreateProcess cannot resolve the npm .cmd shim name)
+- Attempt B: `printf q | winpty cmd /c dtask`
+  result: `stdin is not a tty`, exit 1 — winpty itself refuses when its own stdin is a pipe; this agent shell has no host TTY to drive winpty's input forwarding.
+- Attempt C: `printf '' | winpty cmd /c dtask --help`
+  result: `stdin is not a tty`, exit 1 (same winpty precondition, even for --help)
+Conclusion: NO real-TTY TUI launch proof was obtained in this environment. Per spec fallback, the launch branch is covered by the existing ink-testing e2e suite, which boots the real <App/> through src/tui/index.tsx's render path (bootApp in __tests__/e2e/helpers.tsx) and passes as part of the full `npm test` run below. The TTY branch itself (stdin+stdout isTTY -> dynamic import of ../tui/index.tsx) is exercised only up to the branch condition by the non-TTY tests in __tests__/unit/entry.test.ts.
+
+## 8. Gates (run in repo root)
+- npm run typecheck -> exit 0, no errors
+- npm test -> 13 files, 176 tests passed, exit 0 (includes __tests__/e2e App boot via bootApp)
+- npm run test:coverage -> exit 0
+- npx tsx .agents/skills/task-link-integrity/scripts/check-invariants.ts --scenarios -> 6/6 passed, exit 0
+- bash .agents/skills/verify/scripts/doctor.sh -> DOCTOR OK, exit 0
+
+## 9. Notes
+- Feature entry point used: linked `dtask` binary (npm link) from foreign temp cwd, plus bin/dtask.mjs spawned directly by __tests__/unit/entry.test.ts.
+- `private: true` retained in package.json: `npm link` succeeded under it (probe in section 6), so per the false-positive clause that sub-change is held. Publishing remains out of scope.
+- After evidence capture: `npm unlink -g dtask` restores the global prefix; re-run `npm link` in the repo to reproduce.
+## 7. TTY attempt via winpty (bare dtask, send q)
+$ printf q | winpty dtask   (DTASK_PROJECTS_DIR=<foreign>/data)
+winpty: error: cannot start 'dtask': Not found in PATH
+exit:1
+## 7b. TTY via winpty cmd /c dtask (send q)
+stdin is not a tty
+exit:1
