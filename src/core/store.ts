@@ -39,6 +39,22 @@ function createStore(initial: StoreData) {
     emit();
   }
 
+  function clearLinksToDeletedTasks(deletedIds: ReadonlySet<string>): void {
+    for (const task of Object.values(data.tasks)) {
+      let changed = false;
+      if (task.parent && deletedIds.has(task.parent)) {
+        delete task.parent;
+        changed = true;
+      }
+      const remaining = task.fileSubtaskIds.filter(id => !deletedIds.has(id));
+      if (remaining.length !== task.fileSubtaskIds.length) {
+        task.fileSubtaskIds = remaining;
+        changed = true;
+      }
+      if (changed) persistTask(task.id);
+    }
+  }
+
   return {
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
@@ -85,13 +101,15 @@ function createStore(initial: StoreData) {
     deleteProject(id: string): void {
       const p = data.projects[id];
       if (!p) return;
-      for (const taskId of p.taskIds) {
+      const deletedTaskIds = new Set(p.taskIds);
+      for (const taskId of deletedTaskIds) {
         delete data.tasks[taskId];
         deleteFileFromDisk(taskId);
       }
       delete data.projects[id];
       data.projectOrder = data.projectOrder.filter(pid => pid !== id);
       deleteFileFromDisk(id);
+      clearLinksToDeletedTasks(deletedTaskIds);
       emit();
     },
 
@@ -198,13 +216,6 @@ function createStore(initial: StoreData) {
     deleteTask(id: string): void {
       const t = data.tasks[id];
       if (!t) return;
-      if (t.parent) {
-        const parent = data.tasks[t.parent];
-        if (parent) {
-          parent.fileSubtaskIds = parent.fileSubtaskIds.filter(sid => sid !== id);
-          persistTask(parent.id);
-        }
-      }
       if (t.project) {
         const p = data.projects[t.project];
         if (p) {
@@ -214,6 +225,7 @@ function createStore(initial: StoreData) {
       }
       delete data.tasks[id];
       deleteFileFromDisk(id);
+      clearLinksToDeletedTasks(new Set([id]));
       emit();
     },
 
@@ -235,11 +247,18 @@ function createStore(initial: StoreData) {
     addFileSubtask(taskId: string, subtaskId: string): void {
       const t = data.tasks[taskId];
       if (!t) return;
+      const child = data.tasks[subtaskId];
+      if (child && child.parent && child.parent !== taskId) {
+        const oldParent = data.tasks[child.parent];
+        if (oldParent) {
+          oldParent.fileSubtaskIds = oldParent.fileSubtaskIds.filter(sid => sid !== subtaskId);
+          persistTask(oldParent.id);
+        }
+      }
       if (!t.fileSubtaskIds.includes(subtaskId)) {
         t.fileSubtaskIds.push(subtaskId);
         persistTask(taskId);
       }
-      const child = data.tasks[subtaskId];
       if (child) {
         child.parent = taskId;
         persistTask(subtaskId);

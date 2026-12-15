@@ -56,7 +56,7 @@ Each step runs against a fresh `mkdtemp` dir via `DTASK_PROJECTS_DIR` (see `src/
 
 ## Coverage record
 
-Last confirmed in sync at commit `c90bc0313544e0b0f87d36810957c42e7f62b00b`. Move this commit forward only after you confirm the checker still describes the code at the new commit (re-run both modes). If any covered file changed after this commit, treat the verification as stale until re-confirmed.
+Last confirmed in sync at commit `ccee18883cc2d3c063d0446372ff509c437ef4ab`. Move this commit forward only after you confirm the checker still describes the code at the new commit (re-run both modes). If any covered file changed after this commit, treat the verification as stale until re-confirmed.
 
 Covered code:
 
@@ -77,19 +77,20 @@ Suspect a **modeling error** first when: the sequence cannot be produced through
 
 Reachability note for severity: `deleteTask`/`deleteProject` are reachable from CLI and TUI, and link-carrying files can be hand-authored in Obsidian, so link-then-delete failures are user-reachable today. `addFileSubtask` currently has no caller in `src/` (store-API/code-only, FR-14), so reparenting failures are API-contract violations until a caller exists.
 
-## Findings at handoff (commit above)
+## Verification result (commit above)
 
-`--scenarios` currently reports **3/6 passed** — these are findings in the code, not checker failures. Do not weaken the invariants to make them pass; fixing product code is a separate, explicitly requested change.
+`--scenarios` reports **6/6 passed**:
 
-1. `delete-parent` — `deleteTask` on a parent leaves `child.parent` pointing at the deleted task. Violates §4.4 ("부모 task 삭제시 자식의 `parent` 필드만 제거"). `deleteTask` removes the task from its own parent/project lists but never clears its children's `parent` fields.
-2. `delete-project-of-parent` — same dangling `parent` when the parent task is removed via `deleteProject` cascade (cross-project child survives with a dead parent pointer). Same requirement, second code path (`deleteProject` in `store.ts`).
-3. `reparent-child` — `addFileSubtask(C, B)` after `addFileSubtask(A, B)` leaves B in A's `fileSubtaskIds` while `B.parent` names C. The two sides disagree (bidirectional invariant). Store-API-only reachability today (see above).
+- `delete-child` — deleting a child removes it from the parent's `fileSubtaskIds` in memory and on disk.
+- `delete-parent` — deleting a parent clears surviving children's `parent` fields while keeping the child tasks.
+- `reparent-child` — reparenting removes the child from the old parent's `fileSubtaskIds` and lists it only under the new parent on both sides.
+- `delete-project-of-parent` — deleting a project clears `parent` on surviving children in other projects.
+- `cycle-status` — status cycles `todo → in-progress → done → todo` with `completedAt` consistency.
+- `delete-project-cascade` — deleting a project removes its member tasks and files while leaving other projects intact.
 
-Passing at handoff: `delete-child`, `cycle-status`, `delete-project-cascade`.
+Random mode `npx tsx .agents/skills/task-link-integrity/scripts/check-invariants.ts --seed 1 --runs 100 --ops 30` reports `PASS random runs=100 opsPerRun<30 steps=3000 seeds=1..100`.
 
-Able-to-fail proof: temporarily removing the `parent.fileSubtaskIds.filter(...)` cleanup in `deleteTask` flipped `delete-child` PASS→FAIL (`file-subtasks-exist`); the scratch change was reverted (`git diff src/core/store.ts` empty) and the run returned to exactly the three findings above.
-
-Random mode at handoff (`--seed 1 --runs 20 --ops 30`) stops at seed 3 with finding 1's shape (`task-parent-exists` after `deleteTask` of a parent). Any seed that builds a parent link and later deletes the parent or its project will hit findings 1–2.
+The previous handoff findings (`delete-parent`, `delete-project-of-parent`, `reparent-child`) were fixed in the product code in this commit; the checker invariants and scenarios are unchanged.
 
 ## Updating the verification when behavior intentionally changes
 
