@@ -485,6 +485,65 @@ describe('Store milestones and risks', () => {
     expect(store.getProject(p.id)!.milestoneChanges).toHaveLength(1);
   });
 
+  it('changes a milestone date, records one history entry with old/new/reason, and persists it', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    store.addMilestone(p.id, '2026-08-01', 'Launch');
+    const snapshots = recordSnapshots(store);
+
+    expect(store.updateMilestoneDate(p.id, 0, '2026-09-15', 'vendor delay')).toBe(true);
+
+    expect(snapshots).toHaveLength(1);
+    expect(store.getProject(p.id)!.milestones).toEqual([
+      { date: '2026-09-15', title: 'Launch', status: 'future' },
+    ]);
+    const changes = store.getProject(p.id)!.milestoneChanges;
+    expect(changes).toHaveLength(1);
+    expect(changes[0]!.description).toContain('Launch');
+    expect(changes[0]!.description).toContain('2026-08-01');
+    expect(changes[0]!.description).toContain('2026-09-15');
+    expect(changes[0]!.description).toContain('vendor delay');
+    expect(changes[0]!.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(readMarkdown(p.id)).toContain('- [ ] 2026-09-15: Launch');
+    expect(readMarkdown(p.id)).toContain('## Milestone Changes');
+
+    resetStore();
+    const reloaded = getStore().getProject(p.id)!;
+    expect(reloaded.milestones[0]!.date).toBe('2026-09-15');
+    expect(reloaded.milestoneChanges).toHaveLength(1);
+    expect(reloaded.milestoneChanges[0]!.description).toContain('vendor delay');
+  });
+
+  it('treats setting the same milestone date as a no-op success without history or file change', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    store.addMilestone(p.id, '2026-08-01', 'Launch');
+    const before = readMarkdown(p.id);
+    const snapshots = recordSnapshots(store);
+
+    expect(store.updateMilestoneDate(p.id, 0, '2026-08-01', 'vendor delay')).toBe(true);
+
+    expect(snapshots).toHaveLength(0);
+    expect(store.getProject(p.id)!.milestones[0]!.date).toBe('2026-08-01');
+    expect(store.getProject(p.id)!.milestoneChanges).toEqual([]);
+    expect(readMarkdown(p.id)).toBe(before);
+  });
+
+  it('fails milestone date changes for unknown projects and indices without mutation', () => {
+    const store = getStore();
+    const p = store.createProject('P', '');
+    store.addMilestone(p.id, '2026-08-01', 'Launch');
+    const before = readMarkdown(p.id);
+
+    expect(store.updateMilestoneDate('missing', 0, '2026-09-15', 'vendor delay')).toBe(false);
+    expect(store.updateMilestoneDate(p.id, 5, '2026-09-15', 'vendor delay')).toBe(false);
+    expect(store.updateMilestoneDate(p.id, -1, '2026-09-15', 'vendor delay')).toBe(false);
+
+    expect(store.getProject(p.id)!.milestones[0]!.date).toBe('2026-08-01');
+    expect(store.getProject(p.id)!.milestoneChanges).toEqual([]);
+    expect(readMarkdown(p.id)).toBe(before);
+  });
+
   it('adds and removes risks with the correct status symbols', () => {
     const store = getStore();
     const p = store.createProject('P', '');
