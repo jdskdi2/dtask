@@ -53,6 +53,24 @@ dtask task list <projectId>                       # 태스크 목록 확인
 
 **v2 이연:** `GitHubStats`와 `github`/`localDir` 필드, FR-05/06/07 쓰기 경로, 기타 P1/P2 쓰기 표면. 이연된 표면의 현행 코드는 유지하되 v1 범위에서는 보증하지 않으며, 유지·게이팅·삭제 결정은 v2에서 별도로 한다. (ADR 0009, owner 승인 2026-12-16)
 
+### 1.4 v2 결정 (2026-12-19 승인)
+
+실사용에서 확인된 명세 빈칸에 대한 결정. 구현은 이 결정을 따른다.
+
+| 항목 | 결정 |
+|------|------|
+| 파일 구조 | 프로젝트별 폴더 + 파일명에 제목 포함. 예: `skills-레포/project.md`, `skills-레포/task-xxxxxx-제목.md`. ID는 파일명에 유지해 링크 안정성 확보 |
+| task-마일스톤 연결 | task frontmatter에 `milestone` 참조. 연결된 task가 전부 done이면 마일스톤 완료로 자동 판정, 수동 override 허용 |
+| risk 쓰기 경로 | CLI 먼저 (`risk add/list/update`, milestone 명령과 같은 형태). TUI는 표시만 |
+| task 우선순위 | `priority: high\|medium\|low` 3단계. Dashboard 정렬의 상태 다음 기준 |
+| 프로젝트 상태 | `status: active\|done\|archived`. Dashboard 기본 화면에서 archived 숨김 |
+| task 이동·이름 변경 | `task move <id> <projectId>`, `task rename <id> <제목>` CLI 추가. rename은 파일명까지 변경 |
+| CLI JSON 출력 | 전 명령 공통 `--json` 플래그. AI 계약으로 명시 |
+| 동시 편집 | 쓰기 전 파일 변경 여부 확인, 바뀌었으면 덮어쓰지 않음. 자동 리프레시(watch)는 이후 검토 |
+| 완료 task 정리 | 자동 삭제 없음. Dashboard는 done 최근 1주만 표시, 오래된 done은 Explorer에서만 표시 |
+| 백업·동기화 | 데이터 폴더를 git 레포로 운용하는 방식을 공식 운용으로 명시. 도구 내 동기화 기능 없음 |
+| dueDate 필드 | `due: YYYY-MM-DD` 선택 필드로 필드 명세에 추가 |
+
 ---
 
 ## 2. 기능 요구사항
@@ -67,7 +85,7 @@ dtask task list <projectId>                       # 태스크 목록 확인
 | FR-04 | 프로젝트 삭제 | P0 | TUI+CLI | 프로젝트와 소속 태스크 전체 삭제 |
 | FR-05 | 마일스톤 관리 | P1 | TUI+CLI | 프로젝트 내 마일스톤 추가/완료/날짜변경 |
 | FR-06 | 마일스톤 변경 이력 | P2 | None (Code only) | 마일스톤 일정 변경 내역 자동 기록 |
-| FR-07 | 리스크 관리 | P2 | None (Code only) | 프로젝트 내 리스크(Severity + Status) 추가/삭제 |
+| FR-07 | 리스크 관리 | P2 | CLI | 프로젝트 내 리스크(Severity + Status) 추가/삭제. v2에서 CLI 쓰기 경로 제공 (1.4) |
 
 ### 2.2 태스크 관리
 
@@ -112,6 +130,9 @@ dtask task list <projectId>                       # 태스크 목록 확인
 | FR-29 | CLI 마일스톤 명령어 | P1 | CLI | milestone list/add/update |
 | FR-30 | CLI 서브태스크 명령어 | P1 | CLI | subtask add/toggle |
 | FR-31 | TUI 진입 | P0 | CLI | 인자 없이 실행 시 TUI 모드 |
+| FR-32 | CLI JSON 출력 | P1 | CLI | 전 명령 공통 `--json` 플래그, 기계 판독 가능한 출력 (1.4) |
+| FR-33 | task 이동·이름 변경 | P1 | CLI | `task move`, `task rename` (rename은 파일명까지 변경) (1.4) |
+| FR-34 | CLI 리스크 명령어 | P1 | CLI | risk list/add/update (1.4) |
 
 ---
 
@@ -221,7 +242,7 @@ parent: task-parent01
 
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
-| (없음) | | | 모든 project 데이터는 본문 섹션으로 관리 |
+| status | 'active' \| 'done' \| 'archived' | 아니오 | 프로젝트 상태. archived는 Dashboard 기본 화면에서 숨김 (1.4) |
 
 **project.md 본문 섹션:**
 
@@ -239,6 +260,9 @@ parent: task-parent01
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | status | 'todo' \| 'in-progress' \| 'done' | 예 | 작업 상태 |
+| due | date (YYYY-MM-DD) | 아니오 | 마감일. Dashboard 정렬·표시에 사용 |
+| priority | 'high' \| 'medium' \| 'low' | 아니오 | 우선순위 3단계 (1.4) |
+| milestone | string | 아니오 | 소속 마일스톤 참조. 전부 done이면 마일스톤 자동 완료 판정 (1.4) |
 | project | string | 아니오 | 소속 project ID (조회 최적화용) |
 | parent | string | 아니오 | 부모 task ID (파일 서브태스크인 경우) |
 
@@ -250,7 +274,7 @@ parent: task-parent01
 | Project-Task 관계 | project는 0..N개의 task를 가짐 |
 | 삭제 전파 | project 삭제시 소속 task도 함께 삭제 |
 | 부모-자식 관계 | 부모 task 삭제시 자식의 `parent` 필드만 제거 (자식 task는 유지) |
-| 파일명 | `{type}-{id8}.md` (proj- / task- 접두사) |
+| 파일명 | 프로젝트별 폴더 + 제목 포함. `프로젝트폴더/project.md`, `프로젝트폴더/task-{id}-제목.md` (1.4) |
 | ID 중복 | 생성시 랜덤 문자열 (Math.random().toString(36).substring(2, 8)), 충돌시 재시도 |
 
 ### 4.5 상태 천이 규칙
@@ -503,5 +527,5 @@ $ dtask subtask toggle <taskId> <index>
 | 긴 경로/파일명 | Windows MAX_PATH 대비 (260자 제한) |
 | 빈 프로젝트 | "No tasks" 메시지 표시 |
 | 파일 읽기 실패 / 권한 오류 | 에러 메시지 출력, 해당 파일 스킵, 계속 실행 |
-| 동시 편집 충돌 | 다른 도구가 파일을 수정한 경우, r 키로 수동 리프레시 필요 (감시 없음) |
+| 동시 편집 충돌 | 쓰기 전 파일 변경 여부를 확인하고, 바뀌었으면 덮어쓰지 않음 (1.4). TUI는 r 키 수동 리프레시 |
 | 디스크 쓰기 실패 | 콘솔 에러 출력, 메모리 데이터는 유지 (재시도 기회 제공) |
