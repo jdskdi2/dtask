@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { readFileSync, rmSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getStore, resetStore } from '../src/core/store.ts';
@@ -7,8 +7,24 @@ import type { StoreData } from '../src/core/types.ts';
 
 let TEST_PROJECTS_DIR = '';
 
+function findMarkdown(id: string): string | undefined {
+  for (const entry of readdirSync(TEST_PROJECTS_DIR)) {
+    const full = join(TEST_PROJECTS_DIR, entry);
+    const candidates = entry.endsWith('.md')
+      ? [full]
+      : (() => { try { return readdirSync(full).filter(n => n.endsWith('.md')).map(n => join(full, n)); } catch { return []; } })();
+    for (const candidate of candidates) {
+      const match = /^id:\s*(.+)$/m.exec(readFileSync(candidate, 'utf-8'));
+      if (match && (match[1] ?? '').trim() === id) return candidate;
+    }
+  }
+  return undefined;
+}
+
 function readMarkdown(id: string): string {
-  return readFileSync(join(TEST_PROJECTS_DIR, `${id}.md`), 'utf-8');
+  const path = findMarkdown(id);
+  if (!path) throw new Error(`no markdown file for ${id}`);
+  return readFileSync(path, 'utf-8');
 }
 
 const EXTERNAL_PROJECT = `---
@@ -202,7 +218,7 @@ describe('Store', () => {
     store.deleteTask(t.id);
     expect(store.getTasks(p.id)).toHaveLength(0);
     expect(store.getTask(t.id)).toBeUndefined();
-    expect(existsSync(join(TEST_PROJECTS_DIR, `${t.id}.md`))).toBe(false);
+    expect(findMarkdown(t.id)).toBeUndefined();
   });
 
   it('deletes a project and its tasks', () => {
@@ -574,11 +590,11 @@ describe('Store disk refresh', () => {
     writeFileSync(join(TEST_PROJECTS_DIR, 'proj-external.md'), EXTERNAL_PROJECT, 'utf-8');
     writeFileSync(join(TEST_PROJECTS_DIR, 'task-external.md'), EXTERNAL_TASK, 'utf-8');
     writeFileSync(
-      join(TEST_PROJECTS_DIR, `${existing.id}.md`),
+      findMarkdown(existing.id)!,
       readMarkdown(existing.id).replace('# Old', '# Renamed externally'),
       'utf-8',
     );
-    writeFileSync(join(TEST_PROJECTS_DIR, `${removedTask.id}.md`), '', 'utf-8');
+    writeFileSync(findMarkdown(removedTask.id)!, '', 'utf-8');
 
     store.refreshFromDisk();
 

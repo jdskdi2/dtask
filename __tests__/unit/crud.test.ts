@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Project, Task } from '../../src/core/types.ts';
@@ -90,7 +90,7 @@ describe('projects directory', () => {
     expect(() => ensureProjectsDir()).not.toThrow();
   });
 
-  it('builds file paths from the configured directory', () => {
+  it('falls back to the old flat path for an entity not on disk', () => {
     expect(projectFilePath('proj-a')).toBe(join(dir, 'proj-a.md'));
   });
 });
@@ -162,7 +162,7 @@ describe('project files on disk', () => {
     const project = makeProject();
     writeProjectToDisk(project);
 
-    const raw = readFileSync(join(dir, 'proj-a.md'), 'utf-8');
+    const raw = readFileSync(join(dir, 'A-project', 'project.md'), 'utf-8');
     expect(raw).toContain('tags: [project, feature]');
     expect(raw).toContain('github: owner/repo');
     expect(raw).toContain('localDir: /work/repo');
@@ -183,7 +183,7 @@ describe('task files on disk', () => {
     const task = makeTask();
     writeTaskToDisk(task);
 
-    const raw = readFileSync(join(dir, 'task-a.md'), 'utf-8');
+    const raw = readFileSync(join(dir, 'task-a-A-task.md'), 'utf-8');
     expect(raw).toContain('status: in-progress');
     expect(raw).toContain('parent: task-parent');
     expect(raw).toContain('project: proj-a');
@@ -199,7 +199,7 @@ describe('task files on disk', () => {
 describe('deleting files', () => {
   it('unlinks an existing file and ignores missing files', () => {
     writeProjectToDisk(makeProject());
-    const fp = join(dir, 'proj-a.md');
+    const fp = join(dir, 'A-project', 'project.md');
     expect(existsSync(fp)).toBe(true);
 
     deleteFileFromDisk('proj-a');
@@ -315,10 +315,99 @@ describe('parent-child relationship through files', () => {
     expect(byId('task-child').parent).toBe('task-parent');
 
     // An external edit that removes the wikilink from the parent is the real deletion.
-    const parentFile = join(dir, 'task-parent.md');
+    const parentFile = join(dir, 'task-parent-Parent.md');
     writeFileSync(parentFile, readFileSync(parentFile, 'utf-8').replace('- [[task-child]]\n', ''), 'utf-8');
     expect(byId('task-parent').fileSubtaskIds).toEqual([]);
     // The child keeps its optimized reference until something rewrites that file.
     expect(byId('task-child').parent).toBe('task-parent');
+  });
+});
+
+describe('file layout (requirements 1.4)', () => {
+  it('writes a project into its own folder and tasks beside it with title slugs', () => {
+    writeProjectToDisk(makeProject({ title: 'skills 레포' }));
+    writeTaskToDisk(makeTask({ title: '언어 규칙 반영' }));
+
+    expect(existsSync(join(dir, 'skills-레포', 'project.md'))).toBe(true);
+    expect(existsSync(join(dir, 'skills-레포', 'task-a-언어-규칙-반영.md'))).toBe(true);
+    expect(loadAllFromDisk().projects.map(p => p.id)).toEqual(['proj-a']);
+    expect(loadAllFromDisk().tasks.map(t => t.id)).toEqual(['task-a']);
+  });
+
+  it('loads the old flat layout and migrates on save', () => {
+    writeFileSync(join(dir, 'proj-old.md'), [
+      '---', 'id: proj-old', 'created: 2026-01-01', 'modified: 2026-01-01',
+      'tags: [project]', '---', '', '# 옛 프로젝트', '', '## Description', 'old', '',
+      '## Tasks', '- [[task-old]]', '',
+    ].join('\n'), 'utf-8');
+    writeFileSync(join(dir, 'task-old.md'), [
+      '---', 'id: task-old', 'created: 2026-01-01', 'modified: 2026-01-01',
+      'status: todo', 'tags: [task]', 'project: proj-old', '---', '',
+      '# 옛 작업', '', '## Description', '', '',
+    ].join('\n'), 'utf-8');
+
+    const loaded = loadAllFromDisk();
+    expect(loaded.projects.map(p => p.id)).toEqual(['proj-old']);
+    expect(loaded.tasks.map(t => t.id)).toEqual(['task-old']);
+
+    writeProjectToDisk(loaded.projects[0]!);
+    writeTaskToDisk(loaded.tasks[0]!);
+
+    expect(existsSync(join(dir, 'proj-old.md'))).toBe(false);
+    expect(existsSync(join(dir, 'task-old.md'))).toBe(false);
+    expect(existsSync(join(dir, '옛-프로젝트', 'project.md'))).toBe(true);
+    expect(existsSync(join(dir, '옛-프로젝트', 'task-old-옛-작업.md'))).toBe(true);
+    expect(loadAllFromDisk().tasks.map(t => t.id)).toEqual(['task-old']);
+  });
+
+  it('keeps orphan tasks at the root with a title slug', () => {
+    writeTaskToDisk(makeTask({ project: undefined, parent: undefined, title: '혼자 있는 작업' }));
+    expect(existsSync(join(dir, 'task-a-혼자-있는-작업.md'))).toBe(true);
+    expect(loadAllFromDisk().tasks.map(t => t.id)).toEqual(['task-a']);
+  });
+
+  it('suffixes the folder when two projects slugify to the same name', () => {
+    writeProjectToDisk(makeProject({ id: 'proj-aaa111', title: '같은 이름' }));
+    writeProjectToDisk(makeProject({ id: 'proj-bbb222', title: '같은 이름' }));
+
+    expect(existsSync(join(dir, '같은-이름', 'project.md'))).toBe(true);
+    expect(existsSync(join(dir, '같은-이름-bbb222', 'project.md'))).toBe(true);
+    expect(loadAllFromDisk().projects.map(p => p.id).sort()).toEqual(['proj-aaa111', 'proj-bbb222']);
+  });
+
+  it('slugifies Korean titles and strips path-unsafe characters', () => {
+    writeProjectToDisk(makeProject({ title: '업무 정리: 1/2 단계?' }));
+    writeTaskToDisk(makeTask({ title: 'a/b\\c:d*e' }));
+
+    expect(existsSync(join(dir, '업무-정리-12-단계', 'project.md'))).toBe(true);
+    expect(existsSync(join(dir, '업무-정리-12-단계', 'task-a-abcde.md'))).toBe(true);
+  });
+
+  it('finds entities after external renames and keeps the renamed path on save', () => {
+    writeProjectToDisk(makeProject({ title: '원래 이름' }));
+    writeTaskToDisk(makeTask({ title: '원래 작업' }));
+    renameSync(join(dir, '원래-이름'), join(dir, '바뀐-폴더'));
+    renameSync(
+      join(dir, '바뀐-폴더', 'task-a-원래-작업.md'),
+      join(dir, '바뀐-폴더', '내가-바꾼-파일.md'),
+    );
+
+    const loaded = loadAllFromDisk();
+    expect(loaded.projects.map(p => p.id)).toEqual(['proj-a']);
+    expect(loaded.tasks.map(t => t.id)).toEqual(['task-a']);
+
+    writeProjectToDisk(loaded.projects[0]!);
+    writeTaskToDisk(loaded.tasks[0]!);
+    expect(existsSync(join(dir, '바뀐-폴더', 'project.md'))).toBe(true);
+    expect(existsSync(join(dir, '바뀐-폴더', '내가-바꾼-파일.md'))).toBe(true);
+  });
+
+  it('deletes files in the new layout and prunes the empty project folder', () => {
+    writeProjectToDisk(makeProject({ title: '지울 프로젝트' }));
+    writeTaskToDisk(makeTask());
+    deleteFileFromDisk('task-a');
+    deleteFileFromDisk('proj-a');
+    expect(existsSync(join(dir, '지울-프로젝트'))).toBe(false);
+    expect(loadAllFromDisk()).toEqual({ projects: [], tasks: [], errors: [] });
   });
 });

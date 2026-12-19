@@ -25,6 +25,25 @@ function runCli(...args: string[]) {
   });
 }
 
+
+function entityPath(id: string): string {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    const candidates = entry.endsWith('.md')
+      ? [full]
+      : (() => { try { return readdirSync(full).filter(n => n.endsWith('.md')).map(n => join(full, n)); } catch { return []; } })();
+    for (const candidate of candidates) {
+      const match = /^id:\s*(.+)$/m.exec(readFileSync(candidate, 'utf-8'));
+      if (match && (match[1] ?? '').trim() === id) return candidate;
+    }
+  }
+  return join(dir, `${id}.md`);
+}
+
+function readEntity(id: string): string {
+  return readFileSync(entityPath(id), 'utf-8');
+}
+
 function createProject(name = 'CLI Project'): string {
   const result = runCli('project', 'create', name);
   expect(result.status).toBe(0);
@@ -60,7 +79,7 @@ describe('CLI milestone commands', () => {
     const listedAfter = runCli('milestone', 'list', pid);
     expect(listedAfter.status).toBe(0);
     expect(listedAfter.stdout).toContain('[0] ◐ 2026-08-01: Launch');
-    const raw = readFileSync(join(dir, `${pid}.md`), 'utf-8');
+    const raw = readEntity(pid);
     expect(raw).toContain('- [>] 2026-08-01: Launch');
     expect(raw).toContain('## Milestone Changes');
   }, 30_000);
@@ -81,7 +100,7 @@ describe('CLI milestone commands', () => {
     expect(outOfRange.status).not.toBe(0);
     expect(outOfRange.stderr).toContain(`Milestone index 9 not found in project "${pid}".`);
 
-    expect(readFileSync(join(dir, `${pid}.md`), 'utf-8')).toContain('- [ ] 2026-08-01: Launch');
+    expect(readEntity(pid)).toContain('- [ ] 2026-08-01: Launch');
   }, 30_000);
 
   it('sets a milestone date with a reason, persists it, and treats the same date as a no-op', () => {
@@ -101,7 +120,7 @@ describe('CLI milestone commands', () => {
     expect(shown.status).toBe(0);
     expect(shown.stdout).toContain('2026-09-15: Launch');
 
-    const raw = readFileSync(join(dir, `${pid}.md`), 'utf-8');
+    const raw = readEntity(pid);
     expect(raw).toContain('- [ ] 2026-09-15: Launch');
     expect(raw).toContain('## Milestone Changes');
     const historyLine = raw.split('\n').find(line => line.includes('vendor delay'));
@@ -113,13 +132,13 @@ describe('CLI milestone commands', () => {
     const sameDate = runCli('milestone', 'set-date', pid, '0', '2026-09-15', 'another', 'reason');
     expect(sameDate.status).toBe(0);
     expect(sameDate.stdout).toContain('Updated milestone 0 → 2026-09-15');
-    expect(readFileSync(join(dir, `${pid}.md`), 'utf-8')).toBe(raw);
+    expect(readEntity(pid)).toBe(raw);
   }, 30_000);
 
   it('rejects invalid milestone set-date inputs on stderr without changing the file', () => {
     const pid = createProject();
     expect(runCli('milestone', 'add', pid, '2026-08-01', 'Launch').status).toBe(0);
-    const before = readFileSync(join(dir, `${pid}.md`), 'utf-8');
+    const before = readEntity(pid);
 
     const cases: Array<[string[], string]> = [
       [['milestone', 'set-date', pid, '0', '2026-02-30', 'vendor', 'delay'], 'Invalid date: 2026-02-30. Use: YYYY-MM-DD'],
@@ -135,7 +154,7 @@ describe('CLI milestone commands', () => {
       expect(result.status, args.join(' ')).not.toBe(0);
       expect(result.stderr, args.join(' ')).toContain(message);
       expect(result.stdout, args.join(' ')).not.toContain('Updated milestone');
-      expect(readFileSync(join(dir, `${pid}.md`), 'utf-8'), args.join(' ')).toBe(before);
+      expect(readEntity(pid), args.join(' ')).toBe(before);
     }
   }, 60_000);
 });
@@ -159,7 +178,7 @@ describe('CLI subtask commands', () => {
     expect(shown.stdout).toContain('Subtasks:');
     expect(shown.stdout).toContain('● First step');
     expect(shown.stdout).toContain('○ Second step');
-    const raw = readFileSync(join(dir, `${tid}.md`), 'utf-8');
+    const raw = readEntity(tid);
     expect(raw).toContain('- [x] First step');
     expect(raw).toContain('- [ ] Second step');
   }, 30_000);
@@ -183,7 +202,7 @@ describe('CLI project show', () => {
   it('prints milestones and risks', () => {
     const pid = createProject();
     expect(runCli('milestone', 'add', pid, '2026-08-01', 'Launch').status).toBe(0);
-    const file = join(dir, `${pid}.md`);
+    const file = entityPath(pid);
     writeFileSync(
       file,
       readFileSync(file, 'utf-8') + '\n## Risk\n- [ ] High: Payment API dependency\n- [p] Medium: Designer shortage\n- [x] Low: Slow CI\n',
@@ -210,14 +229,14 @@ describe('CLI task due date', () => {
     const match = /Created task: (\S+) \(/.exec(created.stdout);
     expect(match).not.toBeNull();
     const tid = match![1]!;
-    expect(readFileSync(join(dir, `${tid}.md`), 'utf-8')).toMatch(/^dueDate: 2026-09-01$/m);
+    expect(readEntity(tid)).toMatch(/^dueDate: 2026-09-01$/m);
 
     const shown = runCli('task', 'show', tid);
     expect(shown.status).toBe(0);
     expect(shown.stdout).toContain('DueDate: 2026-09-01');
 
     const undatedId = createTask(pid, 'Undated task');
-    expect(readFileSync(join(dir, `${undatedId}.md`), 'utf-8')).not.toContain('dueDate:');
+    expect(readEntity(undatedId)).not.toContain('dueDate:');
     expect(runCli('task', 'show', undatedId).stdout).not.toContain('DueDate:');
   }, 30_000);
 
@@ -245,7 +264,7 @@ describe('CLI failure exit codes', () => {
     const invalid = runCli('task', 'status', tid, 'bogus');
     expect(invalid.status).not.toBe(0);
     expect(invalid.stderr).toContain('Invalid status: bogus. Use: todo, in-progress, done');
-    expect(readFileSync(join(dir, `${tid}.md`), 'utf-8')).toContain('status: todo');
+    expect(readEntity(tid)).toContain('status: todo');
   }, 30_000);
 
   it('reports missing IDs on stderr with nonzero exit codes', () => {
@@ -279,12 +298,12 @@ describe('CLI deletion', () => {
 
     const taskDelete = runCli('task', 'delete', tid);
     expect(taskDelete.status).toBe(0);
-    expect(existsSync(join(dir, `${tid}.md`))).toBe(false);
+    expect(existsSync(entityPath(tid))).toBe(false);
     expect(runCli('task', 'list', pid).stdout).toContain('No tasks found.');
 
     const projectDelete = runCli('project', 'delete', pid);
     expect(projectDelete.status).toBe(0);
-    expect(existsSync(join(dir, `${pid}.md`))).toBe(false);
+    expect(existsSync(entityPath(pid))).toBe(false);
     expect(runCli('project', 'list').stdout).toContain('No projects found.');
   }, 30_000);
 });
