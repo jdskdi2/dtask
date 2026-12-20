@@ -171,3 +171,21 @@ npx skills add jdskdi2/skills --skill pr-code-review -p -y --copy
   아직 검증되지 않았다. `how`, `why`, `blast-radius`는 여전히 미사용 — 평가 예정이다.
 - 개선 메모: 첫 idle 실행 때 이 절차가 실제로 도는지 사용 로그로 검증하고,
   막히는 지점이 있으면 절차를 고친다.
+
+### 2026-12-20 — Snyk MEDIUM 경고 확인 (code-review)
+
+- 결과: PR #36에서 `code-review` 업데이트 때 표시된 Snyk MEDIUM 경고를 확정했다.
+  규칙은 W011 1건(Third-party content exposure, indirect prompt injection 위험)으로,
+  커밋 메시지가 참조하는 이슈 본문을 tracker 워크플로로 가져와 외부인 자유 텍스트를
+  에이전트가 읽는 경로(`SKILL.md` 29행, 71행의 fetched spec)가 근거다. skills.sh
+  감사 API와 상세 페이지로 설치·갱신 없이 재현했다.
+- 좋았던 점: 로컬 `SKILL.md` 해시가 감사본(2026-12-14)과 동일함을 대조해 경고 대상을
+  현재 파일에 정확히 특정했다. 스킬 폴더는 마크다운과 yaml 두 파일뿐이고 실행
+  스크립트나 원격 다운로드 지시가 없으며, 셸 명령은 읽기 전용 git 조회뿐이고,
+  다른 제공자(Gen, Socket)도 safe였다.
+- 별로였던 점: 이 레포에는 참조되는 tracker 스킬(`/setup-matt-pocock-skills`)이
+  설치돼 있지 않아 실제로는 이슈 본문 fetch 경로가 기본으로 열려 있지 않은데,
+  경고 문구만으로는 조건부 위험의 범위가 드러나지 않았다.
+- 개선 메모: 조치 불필요로 판단했다. 버전은 `skills-lock.json`의 commit과
+  computedHash로 고정돼 있고, 다음 업데이트 때 감사 표시가 다시 뜨면 그때 재확인한다.
+  신뢰하지 않는 외부 커밋을 리뷰할 때만 이슈 본문 fetch를 피하면 된다.
