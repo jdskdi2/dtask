@@ -10,6 +10,32 @@ function today(): string {
   return `${y}-${m}-${day}`;
 }
 
+
+/**
+ * Milestone reference resolution (requirements 1.4). A task's `milestone`
+ * frontmatter is `YYYY-MM-DD` or `YYYY-MM-DD:title` within its project.
+ * Exactly one matching milestone resolves; zero is not-found, more than
+ * one (same date, no title given) is ambiguous.
+ */
+export type MilestoneRefResolution =
+  | { status: 'ok'; index: number }
+  | { status: 'not-found' }
+  | { status: 'ambiguous' };
+
+export function resolveMilestoneRef(project: Project, ref: string): MilestoneRefResolution {
+  const match = /^(\d{4}-\d{2}-\d{2})(?::(.*))?$/.exec(ref.trim());
+  if (!match) return { status: 'not-found' };
+  const date = match[1] as string;
+  const title = match[2]?.trim() || undefined;
+  const indexes = project.milestones
+    .map((m, index) => ({ m, index }))
+    .filter(({ m }) => m.date === date && (title === undefined || m.title === title))
+    .map(({ index }) => index);
+  if (indexes.length === 0) return { status: 'not-found' };
+  if (indexes.length > 1) return { status: 'ambiguous' };
+  return { status: 'ok', index: indexes[0] as number };
+}
+
 function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
   const data: StoreData = initial;
   let loadErrors: ParseError[] = [...initialErrors];
@@ -72,6 +98,63 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       if (changed) changedTaskIds.push(task.id);
     }
     return changedTaskIds;
+  }
+
+
+  function linkedTasks(project: Project, milestoneIndex: number): Task[] {
+    return project.taskIds
+      .map(id => data.tasks[id])
+      .filter((t): t is Task => Boolean(t))
+      .filter(t => {
+        if (!t.milestone) return false;
+        const resolved = resolveMilestoneRef(project, t.milestone);
+        return resolved.status === 'ok' && resolved.index === milestoneIndex;
+      });
+  }
+
+  /**
+   * Auto completion (requirements 1.4): when at least one task links to a
+   * milestone and all linked tasks are done, the milestone becomes done;
+   * when a linked task is not done and the milestone is done, it returns
+   * to active. With no linked tasks the status is left alone.
+   *
+   * Only called from linked-task state/link changes, never from manual
+   * milestone updates, so a manual override stands until the next
+   * linked-task change. Returns true when the project changed.
+   */
+  function syncMilestoneAutoStatus(project: Project, milestoneIndex: number): boolean {
+    const milestone = project.milestones[milestoneIndex];
+    if (!milestone) return false;
+    const linked = linkedTasks(project, milestoneIndex);
+    if (linked.length === 0) return false;
+    const allDone = linked.every(t => t.status === 'done');
+    if (allDone && milestone.status !== 'done') {
+      project.milestoneChanges.push({
+        date: today(),
+        description: `${milestone.title}이(가) 연결된 task 전부 완료로 ${milestone.status}에서 done으로 자동 변경됨`,
+      });
+      milestone.status = 'done';
+      return true;
+    }
+    if (!allDone && milestone.status === 'done') {
+      project.milestoneChanges.push({
+        date: today(),
+        description: `${milestone.title}이(가) 연결된 task 미완료로 done에서 active로 자동 변경됨`,
+      });
+      milestone.status = 'active';
+      return true;
+    }
+    return false;
+  }
+
+  /** Sync the milestone a task currently links to; returns project id if changed. */
+  function syncTaskMilestone(task: Task): string[] {
+    if (!task.project || !task.milestone) return [];
+    const project = data.projects[task.project];
+    if (!project) return [];
+    const resolved = resolveMilestoneRef(project, task.milestone);
+    if (resolved.status !== 'ok') return [];
+    return syncMilestoneAutoStatus(project, resolved.index) ? [project.id] : [];
   }
 
   return {
@@ -169,7 +252,27 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
         date: today(),
         description: `${milestone.title} 일정이 ${oldDate}에서 ${date}로 변경됨 (사유: ${reason})`,
       });
-      commit([projectId], []);
+      // Keep task-milestone links pointing at this milestone: rewrite refs
+      // that resolved to it from the old date to the new date, preserving
+      // any `:title` suffix. If another milestone already has the new
+      // date, date-only refs become ambiguous and stop resolving until
+      // disambiguated with `date:title` (documented limitation).
+      const changedTaskIds: string[] = [];
+      for (const taskId of p.taskIds) {
+        const task = data.tasks[taskId];
+        if (!task?.milestone) continue;
+        const refMatch = /^(\d{4}-\d{2}-\d{2})(:.*)?$/.exec(task.milestone);
+        if (!refMatch || refMatch[1] !== oldDate) continue;
+        const suffix = refMatch[2] ?? '';
+        if (suffix && suffix.slice(1).trim() !== milestone.title) continue;
+        if (!suffix) {
+          const sameDate = p.milestones.filter(m => m.date === oldDate);
+          if (sameDate.length > 1) continue;
+        }
+        task.milestone = `${date}${suffix}`;
+        changedTaskIds.push(task.id);
+      }
+      commit([projectId], changedTaskIds);
       return true;
     },
 
@@ -202,7 +305,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       return data.tasks[id];
     },
 
-    createTask(projectId: string, title: string, description?: string, dueDate?: string): Task {
+    createTask(projectId: string, title: string, description?: string, dueDate?: string, milestone?: string): Task {
       const id = generateId('task');
       const now = today();
       const task: Task = {
@@ -215,6 +318,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
         status: 'todo',
         dueDate: dueDate || undefined,
         completedAt: undefined,
+        milestone: milestone || undefined,
         inlineSubtasks: [],
         fileSubtaskIds: [],
         project: projectId,
@@ -224,7 +328,9 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       const p = data.projects[projectId];
       if (p) p.taskIds.push(id);
 
-      commit(p ? [projectId] : [], [id]);
+      // A new (not-done) linked task can revert an auto-done milestone.
+      const changedProjects = syncTaskMilestone(task);
+      commit([...new Set([...(p ? [projectId] : []), ...changedProjects])], [id]);
       return task;
     },
 
@@ -233,7 +339,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       if (!t) return;
       t.status = status;
       t.completedAt = status === 'done' ? new Date().toISOString() : undefined;
-      commit([], [id]);
+      commit(syncTaskMilestone(t), [id]);
     },
 
     cycleTaskStatus(id: string): TaskStatus {
@@ -244,13 +350,15 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       const next = cycle[(idx + 1) % 3] as TaskStatus;
       t.status = next;
       t.completedAt = next === 'done' ? new Date().toISOString() : undefined;
-      commit([], [id]);
+      commit(syncTaskMilestone(t), [id]);
       return next;
     },
 
     deleteTask(id: string): void {
       const t = data.tasks[id];
       if (!t) return;
+      const deletedProject = t.project ? data.projects[t.project] : undefined;
+      const deletedRef = t.milestone;
       let projectId: string | undefined;
       if (t.project) {
         const p = data.projects[t.project];
@@ -262,6 +370,11 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       delete data.tasks[id];
       deleteFileFromDisk(id);
       const changedTaskIds = clearLinksToDeletedTasks(new Set([id]));
+      // Removing the last not-done linked task can auto-complete.
+      if (deletedProject && deletedRef) {
+        const resolved = resolveMilestoneRef(deletedProject, deletedRef);
+        if (resolved.status === 'ok') syncMilestoneAutoStatus(deletedProject, resolved.index);
+      }
       commit(projectId ? [projectId] : [], changedTaskIds);
     },
 
@@ -323,6 +436,8 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       const target = projectId ? data.projects[projectId] : undefined;
       if (projectId && !target) return undefined;
 
+      const oldProject = t.project ? data.projects[t.project] : undefined;
+      const oldRef = t.milestone;
       const affectedProjectIds: string[] = [];
       for (const p of Object.values(data.projects)) {
         if (p.taskIds.includes(id)) {
@@ -337,9 +452,52 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       } else {
         delete t.project;
       }
+      // A milestone ref only means something inside its own project:
+      // moving to a different project (or orphan) unlinks it. The old
+      // milestone then re-syncs from its remaining linked tasks.
+      if (t.project !== oldProject?.id && oldRef) {
+        delete t.milestone;
+        if (oldProject) {
+          const resolved = resolveMilestoneRef(oldProject, oldRef);
+          if (resolved.status === 'ok') syncMilestoneAutoStatus(oldProject, resolved.index);
+        }
+      }
       // Projects commit before the task so the target folder exists when
       // the task file moves into it.
       commit(affectedProjectIds, [id]);
+      return t;
+    },
+
+    /**
+     * Link a task to a milestone in its project, or unlink with undefined
+     * (requirements 1.4). Validates before mutating; returns undefined
+     * when the task is missing/orphan or the ref does not resolve to
+     * exactly one milestone.
+     */
+    linkTaskMilestone(id: string, ref: string | undefined): Task | undefined {
+      const t = data.tasks[id];
+      if (!t || !t.project) return undefined;
+      const project = data.projects[t.project];
+      if (!project) return undefined;
+      let newIndex: number | undefined;
+      if (ref !== undefined) {
+        const resolved = resolveMilestoneRef(project, ref);
+        if (resolved.status !== 'ok') return undefined;
+        newIndex = resolved.index;
+      }
+      const oldRef = t.milestone;
+      if (ref === undefined) {
+        delete t.milestone;
+      } else {
+        t.milestone = ref;
+      }
+      // Sync both the milestone it left and the one it joined.
+      if (oldRef) {
+        const resolved = resolveMilestoneRef(project, oldRef);
+        if (resolved.status === 'ok') syncMilestoneAutoStatus(project, resolved.index);
+      }
+      if (newIndex !== undefined) syncMilestoneAutoStatus(project, newIndex);
+      commit([project.id], [id]);
       return t;
     },
 

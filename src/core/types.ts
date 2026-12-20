@@ -57,6 +57,14 @@ export interface Task {
   status: TaskStatus;
   parent?: string;
   project?: string;
+  /**
+   * Milestone reference within the owning project (requirements 1.4).
+   * Format: `YYYY-MM-DD` (milestone date, unique per project), or
+   * `YYYY-MM-DD:title` to disambiguate same-date milestones. Milestones
+   * have no id, so a manual title edit can break a `date:title` ref;
+   * an unresolvable ref is kept as-is and simply does not link.
+   */
+  milestone?: string;
   dueDate?: string;
   completedAt?: string;
   inlineSubtasks: InlineSubtask[];

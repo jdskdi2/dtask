@@ -534,3 +534,128 @@ describe('CLI task move/rename (FR-33)', () => {
     expect(snapshot()).toEqual(before);
   });
 });
+
+describe('CLI task-milestone link (requirements 1.4)', () => {
+  function parseJson(stdout: string): unknown {
+    return JSON.parse(stdout.trim());
+  }
+
+  function snapshot(): Map<string, string> {
+    const result = new Map<string, string>();
+    const walk = (current: string, prefix: string) => {
+      for (const entry of readdirSync(current)) {
+        const full = join(current, entry);
+        const rel = prefix ? `${prefix}/${entry}` : entry;
+        if (entry.endsWith('.md')) {
+          result.set(rel, readFileSync(full, 'utf-8'));
+        } else {
+          try { walk(full, rel); } catch { /* not a directory */ }
+        }
+      }
+    };
+    walk(dir, '');
+    return result;
+  }
+
+  function setupProjectWithMilestone(): string {
+    const pid = createProject('Gate Project');
+    expect(runCli('milestone', 'add', pid, '2026-12-31', 'Quality gate').status).toBe(0);
+    return pid;
+  }
+
+  it('links on create and via task milestone, unlinks with none (normal)', () => {
+    const pid = setupProjectWithMilestone();
+
+    const created = runCli('--json', 'task', 'create', pid, 'Linked task', '--milestone', '2026-12-31');
+    expect(created.status).toBe(0);
+    const task = parseJson(created.stdout) as Record<string, unknown>;
+    expect(task.milestone).toBe('2026-12-31');
+    const tid = task.id as string;
+    expect(readEntity(tid)).toContain('milestone: 2026-12-31');
+
+    const unlinked = runCli('--json', 'task', 'milestone', tid, 'none');
+    expect(unlinked.status).toBe(0);
+    expect(parseJson(unlinked.stdout)).toMatchObject({ id: tid, milestone: null });
+    expect(readEntity(tid)).not.toMatch(/^milestone:/m);
+
+    const relinked = runCli('task', 'milestone', tid, '2026-12-31');
+    expect(relinked.status).toBe(0);
+    expect(relinked.stdout).toContain('milestone 2026-12-31');
+    expect(readEntity(tid)).toContain('milestone: 2026-12-31');
+  }, 30_000);
+
+  it('auto-completes when the last linked task is done, reopens to active (normal)', () => {
+    const pid = setupProjectWithMilestone();
+    const t1 = createTask(pid, 'Gate task 1');
+    const t2 = createTask(pid, 'Gate task 2');
+    expect(runCli('task', 'milestone', t1, '2026-12-31').status).toBe(0);
+    expect(runCli('task', 'milestone', t2, '2026-12-31').status).toBe(0);
+
+    expect(runCli('task', 'status', t1, 'done').status).toBe(0);
+    expect(readEntity(pid)).toContain('- [ ] 2026-12-31: Quality gate');
+
+    expect(runCli('task', 'status', t2, 'done').status).toBe(0);
+    const raw = readEntity(pid);
+    expect(raw).toContain('- [x] 2026-12-31: Quality gate');
+    expect(raw).toContain('자동 변경됨');
+
+    expect(runCli('task', 'status', t1, 'todo').status).toBe(0);
+    expect(readEntity(pid)).toContain('- [>] 2026-12-31: Quality gate');
+  }, 30_000);
+
+  it('manual override stands until the next linked-task change (boundary)', () => {
+    const pid = setupProjectWithMilestone();
+    const tid = createTask(pid, 'Gate task');
+    expect(runCli('task', 'milestone', tid, '2026-12-31').status).toBe(0);
+
+    // Manual done while linked task is not done: not overwritten immediately.
+    expect(runCli('milestone', 'update', pid, '0', 'done').status).toBe(0);
+    expect(readEntity(pid)).toContain('- [x] 2026-12-31: Quality gate');
+    expect(runCli('milestone', 'list', pid).stdout).toContain('● 2026-12-31');
+
+    // Next linked-task change re-syncs from task state.
+    expect(runCli('task', 'status', tid, 'in-progress').status).toBe(0);
+    expect(readEntity(pid)).toContain('- [>] 2026-12-31: Quality gate');
+  }, 30_000);
+
+  it('rejects unknown and ambiguous refs with no partial writes (failure)', () => {
+    const pid = setupProjectWithMilestone();
+    expect(runCli('milestone', 'add', pid, '2026-12-31', 'Second gate').status).toBe(0);
+    const tid = createTask(pid, 'Unlinked task');
+    const before = snapshot();
+
+    const unknown = runCli('--json', 'task', 'milestone', tid, '2027-01-01');
+    expect(unknown.status).toBe(1);
+    expect((parseJson(unknown.stdout) as Record<string, unknown>).error).toContain('not found');
+
+    const ambiguous = runCli('--json', 'task', 'create', pid, 'Ambiguous', '--milestone', '2026-12-31');
+    expect(ambiguous.status).toBe(1);
+    expect((parseJson(ambiguous.stdout) as Record<string, unknown>).error).toContain('Ambiguous');
+
+    expect(snapshot()).toEqual(before);
+
+    // date:title disambiguates.
+    const picked = runCli('--json', 'task', 'milestone', tid, '2026-12-31:Second gate');
+    expect(picked.status).toBe(0);
+    expect(parseJson(picked.stdout)).toMatchObject({ id: tid, milestone: '2026-12-31:Second gate' });
+  }, 30_000);
+
+  it('milestone date change rewrites linked refs; move to another project unlinks (boundary)', () => {
+    const pid = setupProjectWithMilestone();
+    const other = createProject('Other Project');
+    const tid = createTask(pid, 'Gate task');
+    expect(runCli('task', 'milestone', tid, '2026-12-31').status).toBe(0);
+
+    expect(runCli('milestone', 'set-date', pid, '0', '2027-01-15', 'slipped').status).toBe(0);
+    expect(readEntity(tid)).toContain('milestone: 2027-01-15');
+
+    // Link still works after the date change.
+    expect(runCli('task', 'status', tid, 'done').status).toBe(0);
+    expect(readEntity(pid)).toContain('- [x] 2027-01-15: Quality gate');
+
+    const moved = runCli('--json', 'task', 'move', tid, other);
+    expect(moved.status).toBe(0);
+    expect(parseJson(moved.stdout)).toMatchObject({ id: tid, project: other, milestone: null });
+    expect(readEntity(tid)).not.toMatch(/^milestone:/m);
+  }, 30_000);
+});

@@ -9,6 +9,7 @@ const STATUS_RE = /^status:\s*(.+)$/m;
 const PARENT_RE = /^parent:\s*(.+)$/m;
 const PROJECT_RE = /^project:\s*(.+)$/m;
 const DUE_DATE_RE = /^dueDate:\s*(.+)$/m;
+const MILESTONE_REF_RE = /^milestone:\s*(.+)$/m;
 const COMPLETED_AT_RE = /^completedAt:\s*(.+)$/m;
 const GITHUB_RE = /^github:\s*(.+)$/m;
 const LOCAL_DIR_RE = /^localDir:\s*(.+)$/m;
@@ -33,6 +34,7 @@ const TASK_KEYS = new Set([
   'project',
   'dueDate',
   'completedAt',
+  'milestone',
 ]);
 const PROJECT_SECTIONS = new Set(['Description', 'Milestones', 'Milestone Changes', 'Risk', 'Tasks']);
 const TASK_SECTIONS = new Set(['Description', 'Subtasks']);
@@ -270,6 +272,7 @@ export function parseTask(content: string, fileId: string): ParseResult {
   const project = extractField(fmBody, PROJECT_RE) || undefined;
   const dueDate = extractField(fmBody, DUE_DATE_RE) || undefined;
   const completedAt = extractField(fmBody, COMPLETED_AT_RE) || undefined;
+  const milestone = extractField(fmBody, MILESTONE_REF_RE) || undefined;
 
   const { preamble, sections } = splitBody(body);
   const title = extractTitle(preamble) || fileId;
@@ -312,6 +315,7 @@ export function parseTask(content: string, fileId: string): ParseResult {
     project,
     dueDate,
     completedAt,
+    milestone,
     inlineSubtasks,
     fileSubtaskIds,
   };
@@ -413,6 +417,9 @@ export function serializeTask(t: Task): string {
   }
   if (t.completedAt) {
     lines.push(`completedAt: ${t.completedAt}`);
+  }
+  if (t.milestone) {
+    lines.push(`milestone: ${t.milestone}`);
   }
   if (t.preserved?.frontmatter) lines.push(...t.preserved.frontmatter);
   lines.push('---');

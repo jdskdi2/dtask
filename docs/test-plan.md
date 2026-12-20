@@ -26,7 +26,7 @@
 | FR-02 | 프로젝트 목록 조회 | `__tests__/ui/dashboard.test.tsx`, `__tests__/unit/cli.test.ts`(빈 목록만) | 부분 |
 | FR-03 | 프로젝트 상세 조회 | `__tests__/unit/cli.test.ts`(project show), `__tests__/e2e/explorer-project-detail.test.tsx` | 검증됨 |
 | FR-04 | 프로젝트 삭제 | `__tests__/store.test.ts`, `__tests__/unit/cli.test.ts` | 검증됨 |
-| FR-05 | 마일스톤 관리 | `__tests__/unit/cli.test.ts`, `__tests__/store.test.ts` | 검증됨 |
+| FR-05 | 마일스톤 관리 | `__tests__/unit/cli.test.ts`(task-마일스톤 연결·자동 완료·재개·수동 override·날짜 변경 참조 갱신 포함), `__tests__/store.test.ts`, `__tests__/parser.test.ts`(milestone 필드 round-trip) | 검증됨 |
 | FR-06 | 마일스톤 변경 이력 | `__tests__/store.test.ts`, `__tests__/parser.test.ts` | 검증됨 |
 | FR-07 | 리스크 관리 | `__tests__/store.test.ts`(추가·삭제), `__tests__/parser.test.ts` | 부분 |
 | FR-08 | 태스크 생성 | `__tests__/unit/cli.test.ts`, `__tests__/store.test.ts`, `__tests__/e2e/tui-to-disk.test.tsx` | 검증됨 |

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
-import { getStore } from '../core/store.ts';
+import { getStore, resolveMilestoneRef } from '../core/store.ts';
 import { SYM_DONE, SYM_TODO, statusSym, milestoneStatusSym, riskStatusSym } from '../core/symbols.ts';
 import type { Milestone, MilestoneStatus, Project, Task } from '../core/types.ts';
 import { isValidDateString } from '../core/dateUtils.ts';
@@ -55,6 +55,7 @@ function taskJson(t: Task) {
     project: t.project ?? null,
     parent: t.parent ?? null,
     dueDate: t.dueDate ?? null,
+    milestone: t.milestone ?? null,
     completedAt: t.completedAt ?? null,
     inlineSubtasks: t.inlineSubtasks,
     fileSubtaskIds: t.fileSubtaskIds,
@@ -63,6 +64,18 @@ function taskJson(t: Task) {
 
 function milestoneJson(projectId: string, index: number, m: Milestone) {
   return { projectId, index, date: m.date, title: m.title, status: m.status };
+}
+
+// Milestone ref (requirements 1.4): `YYYY-MM-DD`, or `YYYY-MM-DD:title`
+// when several milestones share a date. Returns an error message, or
+// undefined when the ref resolves to exactly one milestone.
+function milestoneRefError(project: Project, ref: string): string | undefined {
+  const resolved = resolveMilestoneRef(project, ref);
+  if (resolved.status === 'ok') return undefined;
+  if (resolved.status === 'ambiguous') {
+    return `Ambiguous milestone ref: ${ref}. Use YYYY-MM-DD:title to pick one.`;
+  }
+  return `Milestone "${ref}" not found in project "${project.id}". Use a milestone date (YYYY-MM-DD) or YYYY-MM-DD:title.`;
 }
 
 function parseIndex(raw: string): number | undefined {
@@ -216,8 +229,9 @@ taskCmd
   .description('Create a new task in a project')
   .option('-d, --description <desc>', 'Task description')
   .option('--due <date>', 'Due date (YYYY-MM-DD)')
+  .option('--milestone <ref>', 'Link to a milestone by date (YYYY-MM-DD, or YYYY-MM-DD:title)')
   .option('--json', 'Output JSON')
-  .action((projectId: string, title: string, options: { description?: string; due?: string }) => {
+  .action((projectId: string, title: string, options: { description?: string; due?: string; milestone?: string }) => {
     if (options.due !== undefined && !isValidDateString(options.due)) {
       fail(`Invalid due date: ${options.due}. Use: YYYY-MM-DD`);
       return;
@@ -228,7 +242,14 @@ taskCmd
       fail(`Project "${projectId}" not found.`);
       return;
     }
-    const task = store.createTask(projectId, title, options.description, options.due);
+    if (options.milestone !== undefined) {
+      const error = milestoneRefError(p, options.milestone);
+      if (error) {
+        fail(error);
+        return;
+      }
+    }
+    const task = store.createTask(projectId, title, options.description, options.due, options.milestone);
     if (jsonMode) {
       printJson(taskJson(task));
       return;
@@ -255,6 +276,7 @@ taskCmd
     console.log(`ID: ${t.id}`);
     console.log(`Status: ${statusSym(t.status)} ${t.status}`);
     if (t.dueDate) console.log(`DueDate: ${t.dueDate}`);
+    if (t.milestone) console.log(`Milestone: ${t.milestone}`);
     if (t.parent) console.log(`Parent: ${t.parent}`);
     console.log(`Description: ${t.description}`);
     if (t.inlineSubtasks.length > 0) {
@@ -364,6 +386,42 @@ taskCmd
       return;
     }
     console.log(`Renamed task: ${id} (${title})`);
+  });
+
+taskCmd
+  .command('milestone <id> <ref>')
+  .description('Link a task to a milestone by date (YYYY-MM-DD or YYYY-MM-DD:title), or unlink with "none"')
+  .option('--json', 'Output JSON')
+  .action((id: string, ref: string) => {
+    const store = getStore();
+    const t = store.getTask(id);
+    if (!t) {
+      fail(`Task "${id}" not found.`);
+      return;
+    }
+    if (!t.project || !store.getProject(t.project)) {
+      fail(`Task "${id}" has no project; milestone links need a project.`);
+      return;
+    }
+    if (ref !== 'none') {
+      const error = milestoneRefError(store.getProject(t.project)!, ref);
+      if (error) {
+        fail(error);
+        return;
+      }
+    }
+    const linked = store.linkTaskMilestone(id, ref === 'none' ? undefined : ref);
+    if (!linked) {
+      fail(`Milestone "${ref}" not found in project "${t.project}".`);
+      return;
+    }
+    if (jsonMode) {
+      printJson(taskJson(linked));
+      return;
+    }
+    console.log(ref === 'none'
+      ? `Unlinked task: ${id} (${linked.title}) from milestone`
+      : `Linked task: ${id} (${linked.title}) → milestone ${ref}`);
   });
 
 const milestoneCmd = program.command('milestone').description('Manage project milestones');

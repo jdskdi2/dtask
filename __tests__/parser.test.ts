@@ -600,3 +600,26 @@ function makeMinimalTask(): Task {
     fileSubtaskIds: [],
   };
 }
+
+describe('task milestone ref round-trip (requirements 1.4)', () => {
+  it('parses and serializes the milestone frontmatter field', () => {
+    const task = { ...makeMinimalTask(), milestone: '2026-12-31' };
+    const raw = serializeTask(task);
+    expect(raw).toContain('milestone: 2026-12-31');
+    const parsed = parseTask(raw, task.id).task!;
+    expect(parsed.milestone).toBe('2026-12-31');
+    expect(parsed.preserved).toBeUndefined();
+  });
+
+  it('keeps an unknown milestone ref as-is without crashing', () => {
+    const raw = serializeTask({ ...makeMinimalTask(), milestone: '2099-01-01:없는 마일스톤' });
+    const parsed = parseTask(raw, 'task-min');
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.task!.milestone).toBe('2099-01-01:없는 마일스톤');
+    expect(serializeTask(parsed.task!)).toContain('milestone: 2099-01-01:없는 마일스톤');
+  });
+
+  it('omits the field when unlinked', () => {
+    expect(serializeTask(makeMinimalTask())).not.toMatch(/^milestone:/m);
+  });
+});
