@@ -8,6 +8,7 @@ import { TaskPriorityList, visibleTasksInOrder } from '../components/TaskPriorit
 import { GitHubStats } from '../components/GitHubStats.tsx';
 import { colors } from '../theme.ts';
 import { calcTabSlice } from '../../core/tabLayout.ts';
+import { isDoneWithinLast7Days } from '../../core/dateUtils.ts';
 
 interface DashboardProps {
   store: Store;
@@ -24,8 +25,18 @@ export function Dashboard({ store, onSelectProject, onTextInputChange }: Dashboa
   useSyncExternalStore(store.subscribe, store.getVersion);
   const { stdout } = useStdout();
 
-  const projects = store.getProjects();
-  const allTasks = store.getTasks();
+  // Archived projects (and their tasks) hide on Dashboard by default
+  // (requirements 1.4); Explorer still shows everything.
+  const projects = store.getProjects().filter(p => p.status !== 'archived');
+  const archivedIds = new Set(
+    store.getProjects().filter(p => p.status === 'archived').map(p => p.id),
+  );
+  const projectTasksAll = store.getTasks()
+    .filter(t => !t.project || !archivedIds.has(t.project));
+  // Done policy (1.4): older done tasks hide here, Explorer keeps them.
+  // Project task counts below still use the unfiltered list.
+  const allTasks = projectTasksAll
+    .filter(t => t.status !== 'done' || isDoneWithinLast7Days(t));
 
   const visibleTasks = visibleTasksInOrder(allTasks);
   const selectedTaskIdx = visibleTasks.length === 0
@@ -48,7 +59,7 @@ export function Dashboard({ store, onSelectProject, onTextInputChange }: Dashboa
   const growBotL = twoCol ? 4 : undefined;
   const growBotR = twoCol ? 6 : undefined;
 
-  const projectTasks = selectedProject ? allTasks.filter(t => t.project === selectedProject.id) : [];
+  const projectTasks = selectedProject ? projectTasksAll.filter(t => t.project === selectedProject.id) : [];
   const doneCount = projectTasks.filter(t => t.status === 'done').length;
 
   function setProjectFocus(nf: number): void {

@@ -54,6 +54,24 @@ export function isThisWeek(isoString: string): boolean {
   return d >= sw && d <= ew;
 }
 
+/**
+ * Done display policy (requirements 1.4): Dashboard shows done tasks only
+ * for the last 7 days; older done tasks appear only in Explorer. The
+ * reference date is completedAt, falling back to modified (date only)
+ * for done tasks recorded before completedAt existed.
+ */
+export function isDoneWithinLast7Days(
+  task: { status: string; completedAt?: string; modified: string },
+  now: Date = new Date(),
+): boolean {
+  if (task.status !== 'done') return false;
+  const ref = task.completedAt ? new Date(task.completedAt) : new Date(`${task.modified}T23:59:59`);
+  if (Number.isNaN(ref.getTime())) return false;
+  const cutoff = new Date(now);
+  cutoff.setDate(cutoff.getDate() - 7);
+  return ref >= cutoff;
+}
+
 export function isLastWeek(isoString: string): boolean {
   const d = new Date(isoString);
   const sw = startOfLastWeek();

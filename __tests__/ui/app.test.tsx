@@ -276,3 +276,30 @@ describe('App integration', () => {
     expect(search).toContain('search active');
   });
 });
+
+describe('App concurrent edit protection (requirements 1.4)', () => {
+  let env: TestEnv;
+  beforeEach(() => { env = setupTestEnv(); });
+  afterEach(() => { cleanup(); teardownTestEnv(env); vi.restoreAllMocks(); });
+
+  it('shows a status bar error and keeps the external edit when saving', async () => {
+    const project = env.project('Guarded');
+    const task = env.task(project.id, 'GuardedTask', { status: 'in-progress' });
+    const ui = render(<App />);
+    await waitForFrame(ui, f => f.includes('GuardedTask'));
+
+    // Simulate an Obsidian edit between load and save.
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const folder = join(env.dir, readdirSync(env.dir)[0]!);
+    const file = readdirSync(folder).find(n => readFileSync(join(folder, n), 'utf-8').includes(`id: ${task.id}`))!;
+    const path = join(folder, file);
+    const external = readFileSync(path, 'utf-8').replace('GuardedTask', 'EditedOutside');
+    writeFileSync(path, external, 'utf-8');
+
+    press(ui, 'space');
+    const frame = await waitForFrame(ui, f => f.includes('Concurrent edit'));
+    expect(frame).toContain('ERROR:');
+    expect(readFileSync(path, 'utf-8')).toBe(external);
+  });
+});

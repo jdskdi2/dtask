@@ -2,6 +2,7 @@ import { Box, Text } from 'ink';
 import type { Task } from '../../core/types.ts';
 import { colors, statusColor, statusSym as taskStatusSym } from '../theme.ts';
 import { isToday, isThisWeek, isLastWeek } from '../../core/dateUtils.ts';
+import { compareDashboardTasks } from './TaskPriorityList.tsx';
 
 interface TaskPeriodSectionsProps {
   tasks: Task[];
@@ -44,7 +45,7 @@ export function TaskPeriodSections({ tasks }: TaskPeriodSectionsProps) {
   return (
     <Box flexDirection="column">
       {sections.map((s) => {
-        const filtered = tasks.filter(s.filter);
+        const filtered = tasks.filter(s.filter).sort(compareDashboardTasks);
         return (
           <Box key={s.label} flexDirection="column">
             <Text bold color={colors.textMuted}>

@@ -623,3 +623,43 @@ describe('task milestone ref round-trip (requirements 1.4)', () => {
     expect(serializeTask(makeMinimalTask())).not.toMatch(/^milestone:/m);
   });
 });
+
+describe('task priority round-trip (requirements 1.4)', () => {
+  it('parses and serializes the priority frontmatter field', () => {
+    const task = { ...makeMinimalTask(), priority: 'high' as const };
+    const raw = serializeTask(task);
+    expect(raw).toContain('priority: high');
+    const parsed = parseTask(raw, task.id).task!;
+    expect(parsed.priority).toBe('high');
+    expect(parsed.preserved).toBeUndefined();
+  });
+
+  it('omits the field when unset and ignores invalid values', () => {
+    expect(serializeTask(makeMinimalTask())).not.toMatch(/^priority:/m);
+    const raw = serializeTask(makeMinimalTask()).replace('status: todo', 'status: todo\npriority: urgent');
+    expect(parseTask(raw, 'task-min').task!.priority).toBeUndefined();
+  });
+});
+
+describe('project status round-trip (requirements 1.4)', () => {
+  it('parses and serializes the status frontmatter field', () => {
+    const project = { ...makeMinimalProject(), status: 'archived' as const };
+    const raw = serializeProject(project);
+    expect(raw).toContain('status: archived');
+    const parsed = parseProject(raw, project.id).project!;
+    expect(parsed.status).toBe('archived');
+    expect(parsed.preserved).toBeUndefined();
+    expect(detectFileType(raw)).toBe('project');
+  });
+
+  it('omits the field when unset and ignores invalid values', () => {
+    expect(serializeProject(makeMinimalProject())).not.toMatch(/^status:/m);
+    const raw = serializeProject(makeMinimalProject()).replace('tags: [project]', 'tags: [project]\nstatus: paused');
+    expect(parseProject(raw, 'proj-min').project!.status).toBeUndefined();
+  });
+
+  it('still detects a done task as a task, not a project', () => {
+    const raw = serializeTask({ ...makeMinimalTask(), status: 'done' as const });
+    expect(detectFileType(raw)).toBe('task');
+  });
+});

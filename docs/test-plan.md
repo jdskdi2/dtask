@@ -56,6 +56,10 @@
 | FR-32 | CLI JSON 출력 | unit/cli.test.ts (--json describe) | 검증됨 |
 | FR-33 | task 이동·이름 변경 | `__tests__/unit/cli.test.ts`(move/rename describe: 이동·orphan·동일 프로젝트·한글 slug·실패 시 무변경) | 검증됨 |
 | FR-34 | CLI 리스크 명령어 | `__tests__/unit/cli.test.ts`(risk describe: 정상/빈 목록/실패 시 무변경/JSON) | 검증됨 |
+| 1.4 | 완료 task 표시 정책 | `__tests__/dateUtils.test.ts`(7일 경계·modified fallback), `__tests__/ui/dashboard.test.tsx`(최근 done 표시·오래된 done 숨김·Explorer 유지) | 검증됨 |
+| 1.4 | 동시 편집 보호 | `__tests__/unit/crud.test.ts`(외부 편집·rename·삭제·refresh), `__tests__/store.test.ts`(commit 전체 거부·삭제 거부), `__tests__/ui/app.test.tsx`(상태바 오류) | 검증됨 |
+| 1.4 | 프로젝트 상태·아카이브 | `__tests__/parser.test.ts`(status round-trip·파일 타입 판정), `__tests__/unit/cli.test.ts`(project status describe), `__tests__/ui/dashboard.test.tsx`(archived 숨김) | 검증됨 |
+| 1.4 | task 우선순위 | `__tests__/parser.test.ts`(priority round-trip), `__tests__/unit/cli.test.ts`(priority describe), `__tests__/ui/dashboard.test.tsx`(상태→우선순위→마감일 정렬) | 검증됨 |
 
 요약: 검증됨 23, 부분 9, 미검증 2, 미구현 0 (FR-01~FR-34).
 

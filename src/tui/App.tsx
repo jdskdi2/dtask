@@ -25,9 +25,10 @@ export function App() {
 
   const loadErrors = store.getLoadErrors();
   const loadError = loadErrors[0];
-  const errorMessage = loadError
+  const saveError = store.getSaveError();
+  const errorMessage = saveError ?? (loadError
     ? `${loadError.file}: ${loadError.message}${loadErrors.length > 1 ? ` (+${loadErrors.length - 1} more)` : ''}`
-    : undefined;
+    : undefined);
 
   const searchResults = useMemo(() => {
     if (!searchActive) return [];

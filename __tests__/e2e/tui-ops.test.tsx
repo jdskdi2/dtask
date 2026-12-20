@@ -42,7 +42,7 @@ function projectFile(id: string, title: string, description: string, taskIds: st
   ].join('\n');
 }
 
-/** Due dates force TaskPriorityList order: alpha task, beta task, second alpha task. */
+/** Status-first order (1.4): second alpha (in-progress), alpha, beta (todo by due date). */
 const TWO_PROJECT_FIXTURES: Readonly<Record<string, string>> = {
   'proj-ops-one.md': projectFile('proj-ops-one', 'Alpha Project', 'First ops project', ['task-ops-a', 'task-ops-b']),
   'proj-ops-two.md': projectFile('proj-ops-two', 'Beta Project', 'Second ops project', ['task-ops-c']),
@@ -85,16 +85,17 @@ describe('TUI operation safety e2e', () => {
     try {
       expect(h.frame()).toContain('Upcoming / In Progress (by DueDate) (3)');
 
+      // In-progress task sorts first, so Space completes it.
       await h.press(SPACE);
-      expect(h.readFile('task-ops-a')).toMatch(/^status: in-progress$/m);
-      expect(h.readFile('task-ops-b')).toMatch(/^status: in-progress$/m);
+      expect(h.readFile('task-ops-b')).toMatch(/^status: done$/m);
+      expect(h.readFile('task-ops-a')).toMatch(/^status: todo$/m);
       expect(h.readFile('task-ops-c')).toMatch(/^status: todo$/m);
 
       await h.press(DOWN);
       await h.press(SPACE);
       expect(h.readFile('task-ops-c')).toMatch(/^status: in-progress$/m);
-      expect(h.readFile('task-ops-a')).toMatch(/^status: in-progress$/m);
-      expect(h.readFile('task-ops-b')).toMatch(/^status: in-progress$/m);
+      expect(h.readFile('task-ops-a')).toMatch(/^status: todo$/m);
+      expect(h.readFile('task-ops-b')).toMatch(/^status: done$/m);
     } finally {
       h.dispose();
     }
@@ -103,7 +104,7 @@ describe('TUI operation safety e2e', () => {
   it('Enter from Dashboard focuses the chosen project and its selected task in Explorer', async () => {
     const h: Harness = bootApp(TWO_PROJECT_FIXTURES);
     try {
-      await h.press(DOWN);
+      await h.press(DOWN, DOWN);
       await h.press(ENTER);
       const explorer: string = await h.waitForFrame(frame =>
         frame.includes('▼ Beta Project') && frame.includes('Beta only job details'),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isToday, isThisWeek, isLastWeek, startOfWeek, endOfWeek, startOfLastWeek, endOfLastWeek } from '../src/core/dateUtils.ts';
+import { isToday, isThisWeek, isLastWeek, isDoneWithinLast7Days, startOfWeek, endOfWeek, startOfLastWeek, endOfLastWeek } from '../src/core/dateUtils.ts';
 
 describe('startOfWeek', () => {
   it('returns Monday for a Wednesday', () => {
@@ -90,5 +90,22 @@ describe('startOfLastWeek / endOfLastWeek', () => {
     expect(end.getMinutes()).toBe(59);
     expect(end.getSeconds()).toBe(59);
     expect(end.getMilliseconds()).toBe(999);
+  });
+});
+
+describe('isDoneWithinLast7Days (requirements 1.4)', () => {
+  const now = new Date('2026-12-20T12:00:00');
+  it('includes done tasks completed within 7 days, boundary inclusive', () => {
+    expect(isDoneWithinLast7Days({ status: 'done', completedAt: '2026-12-20T09:00:00', modified: '2026-12-20' }, now)).toBe(true);
+    expect(isDoneWithinLast7Days({ status: 'done', completedAt: '2026-12-13T12:00:00', modified: '2026-12-13' }, now)).toBe(true);
+  });
+  it('excludes older done and non-done tasks', () => {
+    expect(isDoneWithinLast7Days({ status: 'done', completedAt: '2026-12-13T11:59:59', modified: '2026-12-13' }, now)).toBe(false);
+    expect(isDoneWithinLast7Days({ status: 'done', completedAt: '2026-11-01T09:00:00', modified: '2026-11-01' }, now)).toBe(false);
+    expect(isDoneWithinLast7Days({ status: 'todo', modified: '2026-12-20' }, now)).toBe(false);
+  });
+  it('falls back to modified date when completedAt is missing', () => {
+    expect(isDoneWithinLast7Days({ status: 'done', modified: '2026-12-18' }, now)).toBe(true);
+    expect(isDoneWithinLast7Days({ status: 'done', modified: '2026-12-01' }, now)).toBe(false);
   });
 });

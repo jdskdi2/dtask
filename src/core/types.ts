@@ -1,4 +1,6 @@
 export type TaskStatus = 'todo' | 'in-progress' | 'done';
+export type TaskPriority = 'high' | 'medium' | 'low';
+export type ProjectStatus = 'active' | 'done' | 'archived';
 export type MilestoneStatus = 'future' | 'active' | 'done';
 
 export interface InlineSubtask {
@@ -42,6 +44,7 @@ export interface Project {
   milestoneChanges: MilestoneChange[];
   risks: Risk[];
   taskIds: string[];
+  status?: ProjectStatus;
   github?: string;
   localDir?: string;
   preserved?: PreservedMarkdown;
@@ -65,6 +68,7 @@ export interface Task {
    * an unresolvable ref is kept as-is and simply does not link.
    */
   milestone?: string;
+  priority?: TaskPriority;
   dueDate?: string;
   completedAt?: string;
   inlineSubtasks: InlineSubtask[];

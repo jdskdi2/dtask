@@ -1,6 +1,6 @@
-import type { Project, Task, TaskStatus, StoreData, MilestoneStatus, Milestone, Risk, RiskSeverity, RiskStatus } from './types.ts';
+import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus, StoreData, MilestoneStatus, Milestone, Risk, RiskSeverity, RiskStatus } from './types.ts';
 import { generateId, type ParseError } from '../storage/parser.ts';
-import { loadAllFromDisk, writeProjectToDisk, writeTaskToDisk, deleteFileFromDisk } from '../storage/crud.ts';
+import { loadAllFromDisk, writeProjectToDisk, writeTaskToDisk, deleteFileFromDisk, externalChangeError } from '../storage/crud.ts';
 
 function today(): string {
   const d = new Date();
@@ -39,6 +39,7 @@ export function resolveMilestoneRef(project: Project, ref: string): MilestoneRef
 function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
   const data: StoreData = initial;
   let loadErrors: ParseError[] = [...initialErrors];
+  let saveError: string | undefined;
 
   let version = 0;
   const listeners = new Set<() => void>();
@@ -62,11 +63,26 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
     writeTaskToDisk(t, { renameFile });
   }
 
+  /**
+   * Preflight concurrent-edit check (requirements 1.4): if any file in
+   * this commit changed on disk since load, write nothing, record the
+   * error for the status bar / CLI, and emit so the UI shows it. The
+   * in-memory change stays until refreshFromDisk reloads from disk.
+   */
   function commit(
     projectIds: readonly string[],
     taskIds: readonly string[],
     renameTaskIds: ReadonlySet<string> = new Set(),
   ): void {
+    for (const id of [...projectIds, ...taskIds]) {
+      const error = externalChangeError(id);
+      if (error) {
+        saveError = error;
+        emit();
+        return;
+      }
+    }
+    saveError = undefined;
     const writtenProjects = new Set<string>();
     for (const id of projectIds) {
       if (writtenProjects.has(id)) continue;
@@ -175,6 +191,11 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       return [...loadErrors];
     },
 
+    /** Last refused write (concurrent edit), for status bar / CLI. */
+    getSaveError(): string | undefined {
+      return saveError;
+    },
+
     getProjects(): Project[] {
       return data.projectOrder.map(id => data.projects[id]).filter(Boolean) as Project[];
     },
@@ -183,7 +204,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       return data.projects[id];
     },
 
-    createProject(title: string, description: string): Project {
+    createProject(title: string, description: string, status?: ProjectStatus): Project {
       const id = generateId('proj');
       const now = today();
       const project: Project = {
@@ -197,6 +218,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
         milestoneChanges: [],
         risks: [],
         taskIds: [],
+        status: status || undefined,
       };
       data.projects[id] = project;
       data.projectOrder.push(id);
@@ -204,9 +226,22 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       return project;
     },
 
+    /** Set project status (requirements 1.4). Archived hides on Dashboard. */
+    setProjectStatus(id: string, status: ProjectStatus): Project | undefined {
+      const p = data.projects[id];
+      if (!p) return undefined;
+      p.status = status;
+      commit([id], []);
+      return p;
+    },
+
     deleteProject(id: string): void {
       const p = data.projects[id];
       if (!p) return;
+      for (const entityId of [id, ...p.taskIds]) {
+        const error = externalChangeError(entityId);
+        if (error) { saveError = error; emit(); return; }
+      }
       const deletedTaskIds = new Set(p.taskIds);
       for (const taskId of deletedTaskIds) {
         delete data.tasks[taskId];
@@ -314,7 +349,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       return data.tasks[id];
     },
 
-    createTask(projectId: string, title: string, description?: string, dueDate?: string, milestone?: string): Task {
+    createTask(projectId: string, title: string, description?: string, dueDate?: string, milestone?: string, priority?: TaskPriority): Task {
       const id = generateId('task');
       const now = today();
       const task: Task = {
@@ -328,6 +363,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
         dueDate: dueDate || undefined,
         completedAt: undefined,
         milestone: milestone || undefined,
+        priority: priority || undefined,
         inlineSubtasks: [],
         fileSubtaskIds: [],
         project: projectId,
@@ -366,6 +402,10 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
     deleteTask(id: string): void {
       const t = data.tasks[id];
       if (!t) return;
+      for (const entityId of [id, ...(t.project ? [t.project] : [])]) {
+        const error = externalChangeError(entityId);
+        if (error) { saveError = error; emit(); return; }
+      }
       const deletedProject = t.project ? data.projects[t.project] : undefined;
       const deletedRef = t.milestone;
       let projectId: string | undefined;
@@ -510,6 +550,19 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       return t;
     },
 
+    /** Set or clear (undefined) a task priority (requirements 1.4). */
+    setTaskPriority(id: string, priority: TaskPriority | undefined): Task | undefined {
+      const t = data.tasks[id];
+      if (!t) return undefined;
+      if (priority === undefined) {
+        delete t.priority;
+      } else {
+        t.priority = priority;
+      }
+      commit([], [id]);
+      return t;
+    },
+
     updateTaskDescription(id: string, description: string): void {
       const t = data.tasks[id];
       if (!t) return;
@@ -518,6 +571,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
     },
 
     refreshFromDisk(): void {
+      saveError = undefined;
       const { projects, tasks, errors } = loadAllFromDisk();
       loadErrors = errors;
       data.projects = {};

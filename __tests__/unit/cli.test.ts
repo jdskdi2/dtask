@@ -60,6 +60,11 @@ function createTask(projectId: string, title = 'CLI Task'): string {
   return match![1]!;
 }
 
+function parseJson(stdout: string): unknown {
+  // Single JSON value, no extra text on stdout.
+  return JSON.parse(stdout.trim());
+}
+
 describe('CLI milestone commands', () => {
   it('adds, lists, and updates milestones with persisted status changes', () => {
     const pid = createProject();
@@ -309,11 +314,6 @@ describe('CLI deletion', () => {
 });
 
 describe('CLI --json output (FR-32)', () => {
-  function parseJson(stdout: string): unknown {
-    // Single JSON value, no extra text on stdout.
-    return JSON.parse(stdout.trim());
-  }
-
   it('outputs empty arrays for empty lists (boundary)', () => {
     const projects = runCli('--json', 'project', 'list');
     expect(projects.status).toBe(0);
@@ -756,5 +756,82 @@ describe('CLI risk commands (FR-34)', () => {
     expect(badIndex.status).toBe(1);
 
     expect(snapshot()).toEqual(before);
+  }, 30_000);
+});
+
+describe('CLI task priority (requirements 1.4)', () => {
+  it('creates with --priority, changes and clears it, JSON field present', () => {
+    const pid = createProject();
+    const created = runCli('--json', 'task', 'create', pid, 'Urgent', '--priority', 'high');
+    expect(created.status).toBe(0);
+    const task = parseJson(created.stdout) as Record<string, unknown>;
+    expect(task.priority).toBe('high');
+    const tid = task.id as string;
+    expect(readEntity(tid)).toContain('priority: high');
+
+    const plain = runCli('--json', 'task', 'create', pid, 'Plain');
+    expect((parseJson(plain.stdout) as Record<string, unknown>).priority).toBeNull();
+
+    const lowered = runCli('--json', 'task', 'priority', tid, 'low');
+    expect(lowered.status).toBe(0);
+    expect((parseJson(lowered.stdout) as Record<string, unknown>).priority).toBe('low');
+
+    const cleared = runCli('task', 'priority', tid, 'none');
+    expect(cleared.status).toBe(0);
+    expect(readEntity(tid)).not.toMatch(/^priority:/m);
+  }, 30_000);
+
+  it('rejects invalid priority and missing task without writing', () => {
+    const pid = createProject();
+    const tid = createTask(pid);
+    const before = readEntity(tid);
+
+    const badCreate = runCli('--json', 'task', 'create', pid, 'Nope', '--priority', 'urgent');
+    expect(badCreate.status).toBe(1);
+    expect((parseJson(badCreate.stdout) as Record<string, unknown>).error).toContain('Invalid priority');
+
+    const badLevel = runCli('--json', 'task', 'priority', tid, 'urgent');
+    expect(badLevel.status).toBe(1);
+    expect((parseJson(badLevel.stdout) as Record<string, unknown>).error).toContain('Invalid priority');
+
+    const missing = runCli('--json', 'task', 'priority', 'task-nope00', 'high');
+    expect(missing.status).toBe(1);
+    expect(readEntity(tid)).toBe(before);
+  }, 30_000);
+});
+
+describe('CLI project status (requirements 1.4)', () => {
+  it('creates with --status, changes it, list and JSON show it', () => {
+    const created = runCli('--json', 'project', 'create', 'Old Stuff', '--status', 'archived');
+    expect(created.status).toBe(0);
+    const project = parseJson(created.stdout) as Record<string, unknown>;
+    expect(project.status).toBe('archived');
+    const pid = project.id as string;
+    expect(readEntity(pid)).toContain('status: archived');
+
+    const plain = runCli('--json', 'project', 'create', 'Fresh');
+    expect((parseJson(plain.stdout) as Record<string, unknown>).status).toBeNull();
+
+    const listed = runCli('project', 'list');
+    expect(listed.stdout).toContain('[archived]');
+    expect(listed.stdout).toContain('[active]');
+
+    const revived = runCli('--json', 'project', 'status', pid, 'active');
+    expect(revived.status).toBe(0);
+    expect((parseJson(revived.stdout) as Record<string, unknown>).status).toBe('active');
+    expect(readEntity(pid)).toContain('status: active');
+  }, 30_000);
+
+  it('rejects invalid status and missing project without writing', () => {
+    const pid = createProject();
+    const before = readEntity(pid);
+    const bad = runCli('--json', 'project', 'status', pid, 'paused');
+    expect(bad.status).toBe(1);
+    expect((parseJson(bad.stdout) as Record<string, unknown>).error).toContain('Invalid status');
+    const badCreate = runCli('--json', 'project', 'create', 'Nope', '--status', 'paused');
+    expect(badCreate.status).toBe(1);
+    const missing = runCli('--json', 'project', 'status', 'proj-nope00', 'done');
+    expect(missing.status).toBe(1);
+    expect(readEntity(pid)).toBe(before);
   }, 30_000);
 });

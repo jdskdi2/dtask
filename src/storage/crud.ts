@@ -117,6 +117,60 @@ function findEntityFile(id: string, files: EntityFile[] = scanEntityFiles()): En
   return files.find(f => f.id === id);
 }
 
+/**
+ * Concurrent-edit protection (requirements 1.4): the raw content seen at
+ * load (or last written by us) is the baseline per entity. Before writing
+ * or deleting, the file on disk must still match the baseline; an external
+ * edit (Obsidian, another CLI) refuses the write instead of overwriting.
+ * A pure external rename (same content, new path) is allowed.
+ * Entities with no baseline (never loaded, e.g. direct crud calls) write
+ * as before. Baselines reset when the data directory changes.
+ */
+export class ConcurrentEditError extends Error {
+  readonly entityId: string;
+  readonly path: string;
+  constructor(entityId: string, path: string) {
+    super(`Concurrent edit: ${path} changed on disk since it was loaded; refusing to overwrite. Refresh (r) and retry.`);
+    this.name = 'ConcurrentEditError';
+    this.entityId = entityId;
+    this.path = path;
+  }
+}
+
+let baselineDir: string | undefined;
+const baseline = new Map<string, { path: string; raw: string }>();
+
+function ensureBaselineDir(): void {
+  const dir = projectsDir();
+  if (baselineDir !== dir) {
+    baseline.clear();
+    baselineDir = dir;
+  }
+}
+
+/** Error message when the entity changed on disk since load, else undefined. */
+export function externalChangeError(id: string, files: EntityFile[] = scanEntityFiles()): string | undefined {
+  ensureBaselineDir();
+  const known = baseline.get(id);
+  if (!known) return undefined;
+  const existing = findEntityFile(id, files);
+  if (!existing) {
+    return `Concurrent edit: ${known.path} was deleted on disk since it was loaded; refusing to overwrite. Refresh (r) and retry.`;
+  }
+  if (existing.raw !== known.raw) {
+    return new ConcurrentEditError(id, existing.path).message;
+  }
+  return undefined;
+}
+
+function assertUnchanged(id: string, files: EntityFile[]): void {
+  const error = externalChangeError(id, files);
+  if (error) {
+    const existing = findEntityFile(id, files);
+    throw new ConcurrentEditError(id, existing?.path ?? baseline.get(id)?.path ?? id);
+  }
+}
+
 /** Current on-disk path of an entity, or the old flat path if not found. */
 export function projectFilePath(id: string): string {
   return findEntityFile(id)?.path ?? join(projectsDir(), `${id}.md`);
@@ -178,19 +232,25 @@ function pruneEmptyFolder(folder: string): void {
 
 export function writeProjectToDisk(p: Project): void {
   ensureProjectsDir();
+  ensureBaselineDir();
   const files = scanEntityFiles();
+  assertUnchanged(p.id, files);
   const existing = findEntityFile(p.id, files);
   // Already in a project folder: keep that path (external renames survive).
   // Old flat layout or new project: move into <slug>/project.md.
   const target = existing && isInSubfolder(existing.path)
     ? existing.path
     : join(newProjectFolder(p, files), 'project.md');
-  writeAndMigrate(target, serializeProject(p), existing?.path);
+  const content = serializeProject(p);
+  writeAndMigrate(target, content, existing?.path);
+  baseline.set(p.id, { path: target, raw: content });
 }
 
 export function writeTaskToDisk(t: Task, options: { renameFile?: boolean } = {}): void {
   ensureProjectsDir();
+  ensureBaselineDir();
   const files = scanEntityFiles();
+  assertUnchanged(t.id, files);
   const existing = findEntityFile(t.id, files);
 
   let targetDir = projectsDir();
@@ -215,11 +275,17 @@ export function writeTaskToDisk(t: Task, options: { renameFile?: boolean } = {})
   const target = existing && dirname(existing.path) === targetDir && !options.renameFile
     ? existing.path
     : join(targetDir, taskFileName(t));
-  writeAndMigrate(target, serializeTask(t), existing?.path);
+  const content = serializeTask(t);
+  writeAndMigrate(target, content, existing?.path);
+  baseline.set(t.id, { path: target, raw: content });
 }
 
 export function deleteFileFromDisk(id: string): void {
-  const existing = findEntityFile(id);
+  ensureBaselineDir();
+  const files = scanEntityFiles();
+  assertUnchanged(id, files);
+  const existing = findEntityFile(id, files);
+  baseline.delete(id);
   if (!existing) return;
   try {
     unlinkSync(existing.path);
@@ -232,6 +298,11 @@ export function deleteFileFromDisk(id: string): void {
 
 export function loadAllFromDisk(): { projects: Project[]; tasks: Task[]; errors: ParseError[] } {
   ensureProjectsDir();
+  ensureBaselineDir();
+  baseline.clear();
+  for (const file of scanEntityFiles()) {
+    baseline.set(file.id, { path: file.path, raw: file.raw });
+  }
   const projects: Project[] = [];
   const tasks: Task[] = [];
   const errors: ParseError[] = [];

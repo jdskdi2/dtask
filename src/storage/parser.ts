@@ -1,4 +1,4 @@
-import type { Project, Task, TaskStatus, MilestoneStatus, InlineSubtask, Milestone, MilestoneChange, Risk, RiskSeverity, RiskStatus, PreservedMarkdown } from '../core/types.ts';
+import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus, MilestoneStatus, InlineSubtask, Milestone, MilestoneChange, Risk, RiskSeverity, RiskStatus, PreservedMarkdown } from '../core/types.ts';
 
 const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---(?:\n([\s\S]*))?$/;
 const ID_RE = /^id:\s*(.+)$/m;
@@ -10,6 +10,7 @@ const PARENT_RE = /^parent:\s*(.+)$/m;
 const PROJECT_RE = /^project:\s*(.+)$/m;
 const DUE_DATE_RE = /^dueDate:\s*(.+)$/m;
 const MILESTONE_REF_RE = /^milestone:\s*(.+)$/m;
+const PRIORITY_RE = /^priority:\s*(.+)$/m;
 const COMPLETED_AT_RE = /^completedAt:\s*(.+)$/m;
 const GITHUB_RE = /^github:\s*(.+)$/m;
 const LOCAL_DIR_RE = /^localDir:\s*(.+)$/m;
@@ -23,7 +24,7 @@ const SUBTASK_CHECK_RE = /^- \[([ xX])\] (.+)$/;
 const SUBTASK_FILE_RE = /^- \[\[(.+?)\]\]$/;
 const FRONTMATTER_KEY_RE = /^([^:\s]+)\s*:/;
 
-const PROJECT_KEYS = new Set(['id', 'created', 'modified', 'tags', 'github', 'localDir']);
+const PROJECT_KEYS = new Set(['id', 'created', 'modified', 'tags', 'status', 'github', 'localDir']);
 const TASK_KEYS = new Set([
   'id',
   'created',
@@ -35,6 +36,7 @@ const TASK_KEYS = new Set([
   'dueDate',
   'completedAt',
   'milestone',
+  'priority',
 ]);
 const PROJECT_SECTIONS = new Set(['Description', 'Milestones', 'Milestone Changes', 'Risk', 'Tasks']);
 const TASK_SECTIONS = new Set(['Description', 'Subtasks']);
@@ -225,6 +227,7 @@ export function parseProject(content: string, fileId: string): ParseResult {
     }
   }
 
+  const status = parseProjectStatus(extractField(fmBody, STATUS_RE));
   const github = extractField(fmBody, GITHUB_RE) || undefined;
   const localDir = extractField(fmBody, LOCAL_DIR_RE) || undefined;
 
@@ -239,6 +242,7 @@ export function parseProject(content: string, fileId: string): ParseResult {
     milestoneChanges,
     risks,
     taskIds,
+    status,
     github,
     localDir,
   };
@@ -273,6 +277,7 @@ export function parseTask(content: string, fileId: string): ParseResult {
   const dueDate = extractField(fmBody, DUE_DATE_RE) || undefined;
   const completedAt = extractField(fmBody, COMPLETED_AT_RE) || undefined;
   const milestone = extractField(fmBody, MILESTONE_REF_RE) || undefined;
+  const priority = parseTaskPriority(extractField(fmBody, PRIORITY_RE));
 
   const { preamble, sections } = splitBody(body);
   const title = extractTitle(preamble) || fileId;
@@ -316,6 +321,7 @@ export function parseTask(content: string, fileId: string): ParseResult {
     dueDate,
     completedAt,
     milestone,
+    priority,
     inlineSubtasks,
     fileSubtaskIds,
   };
@@ -327,6 +333,20 @@ export function parseTask(content: string, fileId: string): ParseResult {
   if (preserved) task.preserved = preserved;
 
   return { task, errors };
+}
+
+export function parseProjectStatus(s: string | undefined): ProjectStatus | undefined {
+  if (!s) return undefined;
+  const v = s.trim().toLowerCase();
+  if (v === 'active' || v === 'done' || v === 'archived') return v;
+  return undefined;
+}
+
+export function parseTaskPriority(s: string | undefined): TaskPriority | undefined {
+  if (!s) return undefined;
+  const v = s.trim().toLowerCase();
+  if (v === 'high' || v === 'medium' || v === 'low') return v;
+  return undefined;
 }
 
 export function parseTaskStatus(s: string | undefined): TaskStatus {
@@ -344,6 +364,7 @@ export function serializeProject(p: Project): string {
   lines.push(`created: ${p.created}`);
   lines.push(`modified: ${p.modified}`);
   lines.push(`tags: [${p.tags.join(', ')}]`);
+  if (p.status) lines.push(`status: ${p.status}`);
   if (p.github) lines.push(`github: ${p.github}`);
   if (p.localDir) lines.push(`localDir: ${p.localDir}`);
   if (p.preserved?.frontmatter) lines.push(...p.preserved.frontmatter);
@@ -421,6 +442,9 @@ export function serializeTask(t: Task): string {
   if (t.milestone) {
     lines.push(`milestone: ${t.milestone}`);
   }
+  if (t.priority) {
+    lines.push(`priority: ${t.priority}`);
+  }
   if (t.preserved?.frontmatter) lines.push(...t.preserved.frontmatter);
   lines.push('---');
   lines.push('');
@@ -457,8 +481,11 @@ export function generateId(prefix: string = 'item'): string {
 export function detectFileType(content: string): 'project' | 'task' | 'unknown' {
   const normalized = normalizeNewlines(content);
   if (/^## Milestones\s*$/m.test(normalized)) return 'project';
-  if (/^## Subtasks\s*$/m.test(normalized) || /^status:/m.test(normalized)) return 'task';
   if (/^tags:\s*\[.*?\bproject\b.*?\]/m.test(normalized)) return 'project';
   if (/^tags:\s*\[.*?\btask\b.*?\]/m.test(normalized)) return 'task';
+  if (/^## Subtasks\s*$/m.test(normalized)) return 'task';
+  // `done` is both a task and a project status; active/archived are project-only.
+  if (/^status:\s*(active|archived)\s*$/m.test(normalized)) return 'project';
+  if (/^status:/m.test(normalized)) return 'task';
   return 'unknown';
 }

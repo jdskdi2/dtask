@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Project, Task } from '../../src/core/types.ts';
@@ -11,6 +11,8 @@ import {
   writeTaskToDisk,
   deleteFileFromDisk,
   loadAllFromDisk,
+  ConcurrentEditError,
+  externalChangeError,
 } from '../../src/storage/crud.ts';
 
 let dir: string;
@@ -409,5 +411,56 @@ describe('file layout (requirements 1.4)', () => {
     deleteFileFromDisk('proj-a');
     expect(existsSync(join(dir, '지울-프로젝트'))).toBe(false);
     expect(loadAllFromDisk()).toEqual({ projects: [], tasks: [], errors: [] });
+  });
+});
+
+describe('concurrent edit protection (requirements 1.4)', () => {
+  it('refuses to overwrite a file edited externally since load', () => {
+    writeProjectToDisk(makeProject());
+    const loaded = loadAllFromDisk().projects[0]!;
+    const path = projectFilePath('proj-a');
+    const external = readFileSync(path, 'utf-8').replace('A project', 'Edited in Obsidian');
+    writeFileSync(path, external, 'utf-8');
+
+    expect(externalChangeError('proj-a')).toContain('Concurrent edit');
+    expect(() => writeProjectToDisk({ ...loaded, title: 'Clobber' })).toThrow(ConcurrentEditError);
+    expect(readFileSync(path, 'utf-8')).toBe(external);
+  });
+
+  it('allows a pure external rename with unchanged content', () => {
+    writeTaskToDisk(makeTask({ project: undefined, parent: undefined }));
+    const loaded = loadAllFromDisk().tasks[0]!;
+    const files = readdirSync(dir).filter(n => n.endsWith('.md'));
+    expect(files).toHaveLength(1);
+    renameSync(join(dir, files[0]!), join(dir, 'renamed-by-hand.md'));
+
+    expect(externalChangeError('task-a')).toBeUndefined();
+    writeTaskToDisk({ ...loaded, title: 'Still writable' });
+    expect(readFileSync(join(dir, 'renamed-by-hand.md'), 'utf-8')).toContain('# Still writable');
+  });
+
+  it('refuses delete and detects external deletion', () => {
+    writeTaskToDisk(makeTask({ project: undefined, parent: undefined }));
+    loadAllFromDisk();
+    const path = join(dir, readdirSync(dir).find(n => n.endsWith('.md'))!);
+    writeFileSync(path, readFileSync(path, 'utf-8') + '\nexternal note\n', 'utf-8');
+    expect(() => deleteFileFromDisk('task-a')).toThrow(ConcurrentEditError);
+    expect(existsSync(path)).toBe(true);
+
+    loadAllFromDisk();
+    rmSync(path);
+    expect(externalChangeError('task-a')).toContain('deleted on disk');
+  });
+
+  it('writes normally after refresh reloads the external edit', () => {
+    writeProjectToDisk(makeProject());
+    loadAllFromDisk();
+    const path = projectFilePath('proj-a');
+    writeFileSync(path, readFileSync(path, 'utf-8').replace('A project', 'External title'), 'utf-8');
+
+    const reloaded = loadAllFromDisk().projects[0]!;
+    expect(reloaded.title).toBe('External title');
+    writeProjectToDisk({ ...reloaded, description: 'updated' });
+    expect(readFileSync(path, 'utf-8')).toContain('updated');
   });
 });

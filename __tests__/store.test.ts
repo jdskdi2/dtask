@@ -767,3 +767,41 @@ describe('Store boundaries', () => {
     expect(second.getProject('proj-external')!.title).toBe('External');
   });
 });
+
+describe('store concurrent edit protection (requirements 1.4)', () => {
+  it('refuses the whole commit and records a save error, then recovers on refresh', () => {
+    const store = getStore();
+    const project = store.createProject('Guarded', '');
+    const task = store.createTask(project.id, 'Guarded task');
+
+    // External edit to the task file after load.
+    const taskPath = findMarkdown(task.id)!;
+    const external = readFileSync(taskPath, 'utf-8').replace('Guarded task', 'Edited elsewhere');
+    writeFileSync(taskPath, external, 'utf-8');
+
+    store.updateTaskStatus(task.id, 'done');
+    expect(store.getSaveError()).toContain('Concurrent edit');
+    // Nothing was written: external content intact, no status change on disk.
+    expect(readFileSync(taskPath, 'utf-8')).toBe(external);
+
+    store.refreshFromDisk();
+    expect(store.getSaveError()).toBeUndefined();
+    expect(store.getTask(task.id)!.title).toBe('Edited elsewhere');
+    store.updateTaskStatus(task.id, 'done');
+    expect(store.getSaveError()).toBeUndefined();
+    expect(readMarkdown(task.id)).toMatch(/^status: done$/m);
+  });
+
+  it('refuses delete when the file changed externally', () => {
+    const store = getStore();
+    const project = store.createProject('Keep', '');
+    const task = store.createTask(project.id, 'Keep task');
+    const taskPath = findMarkdown(task.id)!;
+    writeFileSync(taskPath, readFileSync(taskPath, 'utf-8') + '\nexternal\n', 'utf-8');
+
+    store.deleteTask(task.id);
+    expect(store.getSaveError()).toContain('Concurrent edit');
+    expect(store.getTask(task.id)).toBeDefined();
+    expect(existsSync(taskPath)).toBe(true);
+  });
+});
