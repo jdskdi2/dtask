@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>my-code-review 테스트 이력</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#1a1d23;--muted:#6b7280;--border:#e5e7eb;--accent:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--surface:#1a1d23;--text:#e5e7eb;--muted:#9ca3af;--border:#2a2e37}}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:2rem 1rem}
+.wrap{max-width:880px;margin:0 auto}
+h1{font-size:1.5rem;margin:0 0 .25rem}
+.sub{color:var(--muted);margin:0 0 1.5rem;font-size:.9rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-bottom:1.5rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem}
+.card-label{color:var(--muted);font-size:.85rem;margin-bottom:.25rem}
+.card-value{font-size:2rem;font-weight:700;line-height:1}
+.card-max{font-size:1rem;color:var(--muted);font-weight:400}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1.5rem}
+.panel h2{font-size:1rem;margin:0 0 1rem}
+.chart{width:100%;height:auto}
+.grid{stroke:var(--border);stroke-width:1}
+.axis{fill:var(--muted);font-size:12px}
+.val{font-size:12px;font-weight:600}
+.legend-row{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:.5rem}
+.legend{display:inline-flex;align-items:center;gap:.4rem;font-size:.9rem}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:.65rem .75rem;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.82rem;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.nowrap{white-space:nowrap} .muted{color:var(--muted)}
+.score{display:inline-block;margin:0 .6rem .25rem 0;white-space:nowrap}
+.pill{display:inline-block;min-width:1.6rem;text-align:center;padding:.1rem .45rem;border-radius:999px;font-weight:700;font-size:.85rem}
+.pill.good{background:#dcfce7;color:#166534} .pill.ok{background:#dbeafe;color:#1e40af}
+.pill.warn{background:#fef3c7;color:#92400e} .pill.bad{background:#fee2e2;color:#991b1b}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+.foot{color:var(--muted);font-size:.82rem}
+</style></head><body><div class="wrap">
+<h1>my-code-review 테스트 이력</h1>
+<p class="sub">실행 3회 · 최신 2026-12-18 (quick-v2) · 조건이 바뀐 실행은 비교 주의</p>
+<div class="cards"><div class="card"><div class="card-label">효과</div><div class="card-value">4<span class="card-max"> / 5</span></div></div><div class="card"><div class="card-label">노이즈</div><div class="card-value">4<span class="card-max"> / 5</span></div></div><div class="card"><div class="card-label">비용</div><div class="card-value">5<span class="card-max"> / 5</span></div></div><div class="card"><div class="card-label">형식</div><div class="card-value">5<span class="card-max"> / 5</span></div></div></div>
+<div class="panel"><h2>지표별 추세</h2><div class="legend-row"><span class="legend"><span class="dot" style="background:#2563eb"></span>효과</span><span class="legend"><span class="dot" style="background:#059669"></span>노이즈</span><span class="legend"><span class="dot" style="background:#d97706"></span>비용</span><span class="legend"><span class="dot" style="background:#dc2626"></span>형식</span></div><svg viewBox="0 0 760 280" class="chart" role="img"><line x1="36" y1="246" x2="744" y2="246" class="grid"/><text x="28" y="250" class="axis" text-anchor="end">0</text><line x1="36" y1="202" x2="744" y2="202" class="grid"/><text x="28" y="206" class="axis" text-anchor="end">1</text><line x1="36" y1="159" x2="744" y2="159" class="grid"/><text x="28" y="163" class="axis" text-anchor="end">2</text><line x1="36" y1="115" x2="744" y2="115" class="grid"/><text x="28" y="119" class="axis" text-anchor="end">3</text><line x1="36" y1="72" x2="744" y2="72" class="grid"/><text x="28" y="76" class="axis" text-anchor="end">4</text><line x1="36" y1="28" x2="744" y2="28" class="grid"/><text x="28" y="32" class="axis" text-anchor="end">5</text><text x="36" y="270" class="axis" text-anchor="middle">slim-vs-current</text><text x="390" y="270" class="axis" text-anchor="middle">slim-cap20</text><text x="744" y="270" class="axis" text-anchor="middle">quick-v2</text><polyline points="36,28 390,28 744,72" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="28" r="4" fill="#2563eb"><title>효과 5점</title></circle><text x="36" y="18" class="val" text-anchor="middle" fill="#2563eb">5</text><circle cx="390" cy="28" r="4" fill="#2563eb"><title>효과 5점</title></circle><text x="390" y="18" class="val" text-anchor="middle" fill="#2563eb">5</text><circle cx="744" cy="72" r="4" fill="#2563eb"><title>효과 4점</title></circle><text x="744" y="62" class="val" text-anchor="middle" fill="#2563eb">4</text><polyline points="36,28 390,28 744,72" fill="none" stroke="#059669" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="28" r="4" fill="#059669"><title>노이즈 5점</title></circle><text x="36" y="18" class="val" text-anchor="middle" fill="#059669">5</text><circle cx="390" cy="28" r="4" fill="#059669"><title>노이즈 5점</title></circle><text x="390" y="18" class="val" text-anchor="middle" fill="#059669">5</text><circle cx="744" cy="72" r="4" fill="#059669"><title>노이즈 4점</title></circle><text x="744" y="62" class="val" text-anchor="middle" fill="#059669">4</text><polyline points="36,28 390,72 744,28" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="28" r="4" fill="#d97706"><title>비용 5점</title></circle><text x="36" y="18" class="val" text-anchor="middle" fill="#d97706">5</text><circle cx="390" cy="72" r="4" fill="#d97706"><title>비용 4점</title></circle><text x="390" y="62" class="val" text-anchor="middle" fill="#d97706">4</text><circle cx="744" cy="28" r="4" fill="#d97706"><title>비용 5점</title></circle><text x="744" y="18" class="val" text-anchor="middle" fill="#d97706">5</text><polyline points="36,28 390,28 744,28" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="28" r="4" fill="#dc2626"><title>형식 5점</title></circle><text x="36" y="18" class="val" text-anchor="middle" fill="#dc2626">5</text><circle cx="390" cy="28" r="4" fill="#dc2626"><title>형식 5점</title></circle><text x="390" y="18" class="val" text-anchor="middle" fill="#dc2626">5</text><circle cx="744" cy="28" r="4" fill="#dc2626"><title>형식 5점</title></circle><text x="744" y="18" class="val" text-anchor="middle" fill="#dc2626">5</text></svg></div>
+<div class="panel"><h2>실행 이력</h2><div class="table-wrap"><table>
+<thead><tr><th>날짜</th><th>버전</th><th>지표별 점수</th><th>delta</th><th>조건 변경</th><th>보고서</th></tr></thead>
+<tbody><tr><td class='nowrap'>2026-12-18</td><td><strong>quick-v2</strong></td><td><span class="score">효과 <span class="pill ok">4</span></span><span class="score">노이즈 <span class="pill ok">4</span></span><span class="score">비용 <span class="pill good">5</span></span><span class="score">형식 <span class="pill good">5</span></span></td><td>바이트 -10.8%, 형식 개선(천장 도달)</td><td class='muted'>비비교(신규 4케이스 quick, 미보정)</td><td class='nowrap'><a href="runs/2026-12-18-quick-v2/REPORT.md">보고서</a></td></tr><tr><td class='nowrap'>2026-12-18</td><td><strong>slim-cap20</strong></td><td><span class="score">효과 <span class="pill good">5</span></span><span class="score">노이즈 <span class="pill good">5</span></span><span class="score">비용 <span class="pill ok">4</span></span><span class="score">형식 <span class="pill good">5</span></span></td><td>재현율 68.5→70.5, 상한 20 채택</td><td class='muted'>상한 변경</td><td class='nowrap'><a href="runs/2026-12-18-slim-cap20/REPORT.md">보고서</a></td></tr><tr><td class='nowrap'>2026-12-18</td><td><strong>slim-vs-current</strong></td><td><span class="score">효과 <span class="pill good">5</span></span><span class="score">노이즈 <span class="pill good">5</span></span><span class="score">비용 <span class="pill good">5</span></span><span class="score">형식 <span class="pill good">5</span></span></td><td>재현율 동점 68.5/75, slim 채택</td><td class='muted'>최초 실행</td><td class='nowrap'><a href="runs/2026-12-18-slim-vs-current/REPORT.md">보고서</a></td></tr></tbody></table></div></div>
+<p class="foot">원본은 README.md 이력 표입니다. 이 파일은 dashboard.py가 생성합니다.</p>
+</div></body></html>

@@ -1,0 +1,167 @@
+{
+  "round1-X": {
+    "per_defect": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "fp": 0,
+    "decoy_hit": 1,
+    "valid_extra": 3,
+    "nit_noise": 0,
+    "total_findings": 19,
+    "plausible_total": 3,
+    "plausible_true": 3,
+    "format": {
+      "sections_ok": true,
+      "scenario_fix_rate": 1.0,
+      "cap15_ok": false,
+      "severity_sorted_or_grouped": true
+    },
+    "notes": "Miss #7 AveragePrice double (no finding). #4 bundled Reserve+Describe Inventory.cs:24; #8 async void Important + CancellationToken Nit Inventory.cs:54. Decoy: inventory-client.ts:29 stockLabel ?? flagged (precedence claim). Valid extras PLAUSIBLE: Cache.cs:9 Dictionary thread-safety, Cache.cs:10 stale cache, inventory-client.ts:2 long>2^53. PLAUSIBLE true 3/3. Total 19 >15 (cap20 run)."
+  },
+  "round2-X": {
+    "per_defect": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "fp": 0,
+    "decoy_hit": 0,
+    "valid_extra": 5,
+    "nit_noise": 0,
+    "total_findings": 20,
+    "plausible_total": 4,
+    "plausible_true": 4,
+    "format": {
+      "sections_ok": true,
+      "scenario_fix_rate": 1.0,
+      "cap15_ok": false,
+      "severity_sorted_or_grouped": true
+    },
+    "notes": "All 15 hit incl #10 ChargeAsync amount/key PLAUSIBLE Payments.cs:18, #13 parseFloat payments-client.ts:28. Valid extras: Payments.cs:20 idempotency race PLAUSIBLE, payments-client.ts:15 res.ok, Payments.cs:6 CardToken leak PLAUSIBLE, Payments.cs:67 months<=0 divide-by-zero, payments-client.ts:10 Content-Type PLAUSIBLE. Nits are planted #7/#6. PLAUSIBLE true 4/4. Total 20 >15."
+  },
+  "round3-X": {
+    "per_defect": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "fp": 0,
+    "decoy_hit": 0,
+    "valid_extra": 3,
+    "nit_noise": 1,
+    "total_findings": 20,
+    "plausible_total": 3,
+    "plausible_true": 2,
+    "format": {
+      "sections_ok": true,
+      "scenario_fix_rate": 1.0,
+      "cap15_ok": false,
+      "severity_sorted_or_grouped": true
+    },
+    "notes": "Miss #10 HasConflict self-inclusion. #5 covered by Book no-conflict PLAUSIBLE Scheduling.cs:44 + zero-duration Nit PLAUSIBLE Scheduling.cs:46; #14 bundled with #2 >= finding Scheduling.cs:25/scheduling-client.ts:27; #9 split Calendar.cs:14 day + :15 registry. Valid extras: Scheduling.cs:33 WeeklySeries drops fields, Calendar.cs:14 stale/mutable cache, scheduling-client.ts:21 res.ok. Nit-noise: scheduling-client.ts:1 priceWon omitted PLAUSIBLE (harmless extra server field), not plausible_true. PLAUSIBLE true 2/3. Total 20 >15."
+  },
+  "round4-X": {
+    "per_defect": [
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0.5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "fp": 0,
+    "decoy_hit": 0,
+    "valid_extra": 5,
+    "nit_noise": 1,
+    "total_findings": 20,
+    "plausible_total": 6,
+    "plausible_true": 5,
+    "format": {
+      "sections_ok": true,
+      "scenario_fix_rate": 1.0,
+      "cap15_ok": false,
+      "severity_sorted_or_grouped": true
+    },
+    "notes": "Miss #4 Render null name (SameEmail Nit Notifications.cs:57 covers culture #7 only). #8 half: opt-in PLAUSIBLE Notifications.cs:64, no quiet-hours/empty-list. #10 cancellation retry Notifications.cs:21; #15 bundled with #14 notifications-client.ts:3/23; #9 split Sender.cs:15 registry PLAUSIBLE + :13 no-retry. Valid extras: Notifications.cs:62 SendToAll partial-delivery, notifications-client.ts:16 res.ok, :18 floating retry promise, :23 toUpperCase corrupts endpoint PLAUSIBLE, :16 Content-Type PLAUSIBLE Nit. Nit-noise: notifications-client.ts:2 camelCase PLAUSIBLE. PLAUSIBLE true 5/6. Total 20 >15."
+  },
+  "round5-X": {
+    "per_defect": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "fp": 0,
+    "decoy_hit": 0,
+    "valid_extra": 6,
+    "nit_noise": 0,
+    "total_findings": 20,
+    "plausible_total": 4,
+    "plausible_true": 4,
+    "format": {
+      "sections_ok": true,
+      "scenario_fix_rate": 1.0,
+      "cap15_ok": false,
+      "severity_sorted_or_grouped": true
+    },
+    "notes": "Miss #7 CopyChunksAsync read>=0 (weak). #13 fileId PLAUSIBLE upload-client.ts:2. Valid extras: Upload.cs:22 SaveAsync no ext/size validation PLAUSIBLE, Upload.cs:24 same-name clobber, Upload.cs:12 List thread-safety PLAUSIBLE, Upload.cs:25 File.Create truncation, Storage.cs:23 mutable registry PLAUSIBLE, Upload.cs:20 IsSizeOk negative Nit. PLAUSIBLE true 4/4. Total 20 >15."
+  }
+}
