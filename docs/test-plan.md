@@ -53,7 +53,7 @@
 | FR-29 | CLI 마일스톤 명령어 | `__tests__/unit/cli.test.ts` | 검증됨 |
 | FR-30 | CLI 서브태스크 명령어 | `__tests__/unit/cli.test.ts` | 검증됨 |
 | FR-31 | TUI 진입 | `__tests__/unit/entry.test.ts`(no TTY 시 help), `__tests__/ui/app.test.tsx` | 부분 |
-| FR-32 | CLI JSON 출력 | 없음(v2 미구현) | 미구현 |
+| FR-32 | CLI JSON 출력 | unit/cli.test.ts (--json describe) | 검증됨 |
 | FR-33 | task 이동·이름 변경 | 없음(v2 미구현) | 미구현 |
 | FR-34 | CLI 리스크 명령어 | 없음(v2 미구현) | 미구현 |
 

@@ -2,14 +2,67 @@
 import { Command } from 'commander';
 import { getStore } from '../core/store.ts';
 import { SYM_DONE, SYM_TODO, statusSym, milestoneStatusSym, riskStatusSym } from '../core/symbols.ts';
-import type { MilestoneStatus } from '../core/types.ts';
+import type { Milestone, MilestoneStatus, Project, Task } from '../core/types.ts';
 import { isValidDateString } from '../core/dateUtils.ts';
 
 const program = new Command();
 
+let jsonMode = false;
+
+function printJson(value: unknown): void {
+  console.log(JSON.stringify(value));
+}
+
 function fail(message: string): void {
-  console.error(message);
+  if (jsonMode) {
+    printJson({ error: message });
+  } else {
+    console.error(message);
+  }
   process.exitCode = 1;
+}
+
+// JSON schema (AI contract, FR-32): field names match domain types in
+// src/core/types.ts; `preserved` (raw markdown) is excluded; absent optional
+// fields are null. Lists are arrays (empty when none). Errors are
+// {"error": "..."} on stdout with a non-zero exit code.
+function projectJson(p: Project) {
+  return {
+    id: p.id,
+    title: p.title,
+    description: p.description,
+    created: p.created,
+    modified: p.modified,
+    tags: p.tags,
+    milestones: p.milestones,
+    milestoneChanges: p.milestoneChanges,
+    risks: p.risks,
+    taskIds: p.taskIds,
+    github: p.github ?? null,
+    localDir: p.localDir ?? null,
+  };
+}
+
+function taskJson(t: Task) {
+  return {
+    id: t.id,
+    title: t.title,
+    description: t.description,
+    status: t.status,
+    created: t.created,
+    modified: t.modified,
+    tags: t.tags,
+    project: t.project ?? null,
+    parent: t.parent ?? null,
+    dueDate: t.dueDate ?? null,
+    completedAt: t.completedAt ?? null,
+    inlineSubtasks: t.inlineSubtasks,
+    fileSubtaskIds: t.fileSubtaskIds,
+  };
+}
+
+function milestoneJson(projectId: string, index: number, m: Milestone) {
+  return { projectId, index, date: m.date, title: m.title, status: m.status };
 }
 
 function parseIndex(raw: string): number | undefined {
@@ -20,16 +73,26 @@ function parseIndex(raw: string): number | undefined {
 program
   .name('dtask')
   .description('Obsidian-compatible markdown task manager')
-  .version('0.1.0');
+  .version('0.1.0')
+  .option('--json', 'Output JSON (machine-readable, for AI/scripts)');
+
+program.hook('preAction', (thisCommand, actionCommand) => {
+  jsonMode = Boolean(thisCommand.opts().json || actionCommand.opts().json);
+});
 
 const projectCmd = program.command('project').description('Manage projects');
 
 projectCmd
   .command('list')
   .description('List all projects')
+  .option('--json', 'Output JSON')
   .action(() => {
     const store = getStore();
     const projects = store.getProjects();
+    if (jsonMode) {
+      printJson(projects.map(projectJson));
+      return;
+    }
     if (projects.length === 0) {
       console.log('No projects found.');
       return;
@@ -45,20 +108,30 @@ projectCmd
   .command('create <name>')
   .description('Create a new project')
   .option('-d, --description <desc>', 'Project description')
+  .option('--json', 'Output JSON')
   .action((name: string, options: { description?: string }) => {
     const store = getStore();
     const project = store.createProject(name, options.description || '');
+    if (jsonMode) {
+      printJson(projectJson(project));
+      return;
+    }
     console.log(`Created project: ${project.id} (${project.title})`);
   });
 
 projectCmd
   .command('show <id>')
   .description('Show project details')
+  .option('--json', 'Output JSON')
   .action((id: string) => {
     const store = getStore();
     const p = store.getProject(id);
     if (!p) {
       fail(`Project "${id}" not found.`);
+      return;
+    }
+    if (jsonMode) {
+      printJson(projectJson(p));
       return;
     }
     console.log(`# ${p.title}`);
@@ -94,6 +167,7 @@ projectCmd
 projectCmd
   .command('delete <id>')
   .description('Delete a project and all its tasks')
+  .option('--json', 'Output JSON')
   .action((id: string) => {
     const store = getStore();
     const p = store.getProject(id);
@@ -102,6 +176,10 @@ projectCmd
       return;
     }
     store.deleteProject(id);
+    if (jsonMode) {
+      printJson({ deleted: true, id });
+      return;
+    }
     console.log(`Deleted project: ${id}`);
   });
 
@@ -110,6 +188,7 @@ const taskCmd = program.command('task').description('Manage tasks');
 taskCmd
   .command('list [projectId]')
   .description('List tasks (optionally filtered by project)')
+  .option('--json', 'Output JSON')
   .action((projectId?: string) => {
     const store = getStore();
     if (projectId && !store.getProject(projectId)) {
@@ -117,6 +196,10 @@ taskCmd
       return;
     }
     const tasks = store.getTasks(projectId);
+    if (jsonMode) {
+      printJson(tasks.map(taskJson));
+      return;
+    }
     if (tasks.length === 0) {
       console.log('No tasks found.');
       return;
@@ -133,6 +216,7 @@ taskCmd
   .description('Create a new task in a project')
   .option('-d, --description <desc>', 'Task description')
   .option('--due <date>', 'Due date (YYYY-MM-DD)')
+  .option('--json', 'Output JSON')
   .action((projectId: string, title: string, options: { description?: string; due?: string }) => {
     if (options.due !== undefined && !isValidDateString(options.due)) {
       fail(`Invalid due date: ${options.due}. Use: YYYY-MM-DD`);
@@ -145,17 +229,26 @@ taskCmd
       return;
     }
     const task = store.createTask(projectId, title, options.description, options.due);
+    if (jsonMode) {
+      printJson(taskJson(task));
+      return;
+    }
     console.log(`Created task: ${task.id} (${task.title})`);
   });
 
 taskCmd
   .command('show <id>')
   .description('Show task details')
+  .option('--json', 'Output JSON')
   .action((id: string) => {
     const store = getStore();
     const t = store.getTask(id);
     if (!t) {
       fail(`Task "${id}" not found.`);
+      return;
+    }
+    if (jsonMode) {
+      printJson(taskJson(t));
       return;
     }
     console.log(`# ${t.title}`);
@@ -182,6 +275,7 @@ taskCmd
 taskCmd
   .command('status <id> <status>')
   .description('Set task status (todo|in-progress|done)')
+  .option('--json', 'Output JSON')
   .action((id: string, status: string) => {
     const store = getStore();
     const valid = ['todo', 'in-progress', 'done'];
@@ -195,12 +289,17 @@ taskCmd
       return;
     }
     store.updateTaskStatus(id, status as 'todo' | 'in-progress' | 'done');
+    if (jsonMode) {
+      printJson(taskJson(store.getTask(id)!));
+      return;
+    }
     console.log(`Updated task ${id} \u2192 ${status}`);
   });
 
 taskCmd
   .command('delete <id>')
   .description('Delete a task')
+  .option('--json', 'Output JSON')
   .action((id: string) => {
     const store = getStore();
     const t = store.getTask(id);
@@ -209,6 +308,10 @@ taskCmd
       return;
     }
     store.deleteTask(id);
+    if (jsonMode) {
+      printJson({ deleted: true, id });
+      return;
+    }
     console.log(`Deleted task: ${id}`);
   });
 
@@ -217,11 +320,16 @@ const milestoneCmd = program.command('milestone').description('Manage project mi
 milestoneCmd
   .command('list <projectId>')
   .description('List milestones for a project')
+  .option('--json', 'Output JSON')
   .action((projectId: string) => {
     const store = getStore();
     const p = store.getProject(projectId);
     if (!p) {
       fail(`Project "${projectId}" not found.`);
+      return;
+    }
+    if (jsonMode) {
+      printJson(p.milestones.map((m, index) => milestoneJson(projectId, index, m)));
       return;
     }
     if (p.milestones.length === 0) {
@@ -236,11 +344,18 @@ milestoneCmd
 milestoneCmd
   .command('add <projectId> <date> <title>')
   .description('Add a milestone to a project')
+  .option('--json', 'Output JSON')
   .action((projectId: string, date: string, title: string) => {
     const store = getStore();
     const status = store.addMilestone(projectId, date, title);
     if (status === undefined) {
       fail(`Project "${projectId}" not found.`);
+      return;
+    }
+    if (jsonMode) {
+      const p = store.getProject(projectId)!;
+      const index = p.milestones.length - 1;
+      printJson(milestoneJson(projectId, index, p.milestones[index]!));
       return;
     }
     console.log(`Added milestone to ${projectId}: ${date} ${title}`);
@@ -249,6 +364,7 @@ milestoneCmd
 milestoneCmd
   .command('update <projectId> <index> <status>')
   .description('Set milestone status (future|active|done)')
+  .option('--json', 'Output JSON')
   .action((projectId: string, indexRaw: string, status: string) => {
     const valid = ['future', 'active', 'done'];
     if (!valid.includes(status)) {
@@ -271,12 +387,17 @@ milestoneCmd
       return;
     }
     store.updateMilestoneStatus(projectId, index, status as MilestoneStatus);
+    if (jsonMode) {
+      printJson(milestoneJson(projectId, index, store.getProject(projectId)!.milestones[index]!));
+      return;
+    }
     console.log(`Updated milestone ${index} → ${status}`);
   });
 
 milestoneCmd
   .command('set-date <projectId> <index> <date> <reason...>')
   .description('Set milestone date with a required reason (YYYY-MM-DD)')
+  .option('--json', 'Output JSON')
   .action((projectId: string, indexRaw: string, date: string, reasonParts: string[]) => {
     const reason = reasonParts.join(' ');
     if (!reason) {
@@ -302,6 +423,10 @@ milestoneCmd
       fail(`Milestone index ${index} not found in project "${projectId}".`);
       return;
     }
+    if (jsonMode) {
+      printJson(milestoneJson(projectId, index, store.getProject(projectId)!.milestones[index]!));
+      return;
+    }
     console.log(`Updated milestone ${index} → ${date}`);
   });
 
@@ -310,6 +435,7 @@ const subtaskCmd = program.command('subtask').description('Manage inline task su
 subtaskCmd
   .command('add <taskId> <text>')
   .description('Add an inline subtask to a task')
+  .option('--json', 'Output JSON')
   .action((taskId: string, text: string) => {
     const store = getStore();
     const t = store.getTask(taskId);
@@ -318,12 +444,19 @@ subtaskCmd
       return;
     }
     store.addInlineSubtask(taskId, text);
+    if (jsonMode) {
+      const subtasks = store.getTask(taskId)!.inlineSubtasks;
+      const index = subtasks.length - 1;
+      printJson({ taskId, index, text: subtasks[index]!.text, done: subtasks[index]!.done });
+      return;
+    }
     console.log(`Added subtask to ${taskId}: ${text}`);
   });
 
 subtaskCmd
   .command('toggle <taskId> <index>')
   .description('Toggle an inline subtask completion state')
+  .option('--json', 'Output JSON')
   .action((taskId: string, indexRaw: string) => {
     const index = parseIndex(indexRaw);
     if (index === undefined) {
@@ -341,7 +474,12 @@ subtaskCmd
       return;
     }
     store.toggleInlineSubtask(taskId, index);
-    const done = store.getTask(taskId)?.inlineSubtasks[index]?.done;
+    const subtask = store.getTask(taskId)?.inlineSubtasks[index];
+    const done = subtask?.done;
+    if (jsonMode) {
+      printJson({ taskId, index, text: subtask?.text ?? null, done: done ?? null });
+      return;
+    }
     console.log(`Toggled subtask ${index} → ${done ? 'done' : 'todo'}`);
   });
 

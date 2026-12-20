@@ -307,3 +307,106 @@ describe('CLI deletion', () => {
     expect(runCli('project', 'list').stdout).toContain('No projects found.');
   }, 30_000);
 });
+
+describe('CLI --json output (FR-32)', () => {
+  function parseJson(stdout: string): unknown {
+    // Single JSON value, no extra text on stdout.
+    return JSON.parse(stdout.trim());
+  }
+
+  it('outputs empty arrays for empty lists (boundary)', () => {
+    const projects = runCli('--json', 'project', 'list');
+    expect(projects.status).toBe(0);
+    expect(parseJson(projects.stdout)).toEqual([]);
+
+    const tasks = runCli('task', 'list', '--json');
+    expect(tasks.status).toBe(0);
+    expect(parseJson(tasks.stdout)).toEqual([]);
+  });
+
+  it('outputs created project and task as JSON objects with domain fields (normal)', () => {
+    const created = runCli('--json', 'project', 'create', 'JSON Project', '-d', 'desc');
+    expect(created.status).toBe(0);
+    const project = parseJson(created.stdout) as Record<string, unknown>;
+    expect(project.title).toBe('JSON Project');
+    expect(project.description).toBe('desc');
+    expect(project.milestones).toEqual([]);
+    expect(project.taskIds).toEqual([]);
+    expect(project.github).toBeNull();
+    const pid = project.id as string;
+    expect(pid).toMatch(/^proj-/);
+
+    const taskCreated = runCli('task', 'create', pid, 'JSON Task', '--due', '2026-12-31', '--json');
+    expect(taskCreated.status).toBe(0);
+    const task = parseJson(taskCreated.stdout) as Record<string, unknown>;
+    expect(task.title).toBe('JSON Task');
+    expect(task.status).toBe('todo');
+    expect(task.project).toBe(pid);
+    expect(task.dueDate).toBe('2026-12-31');
+    expect(task.parent).toBeNull();
+    expect(task.inlineSubtasks).toEqual([]);
+  });
+
+  it('outputs list/show/status/delete content as JSON (normal)', () => {
+    const pid = createProject('Listed Project');
+    const tid = createTask(pid, 'Listed Task');
+
+    const projectList = parseJson(runCli('--json', 'project', 'list').stdout) as Array<Record<string, unknown>>;
+    expect(projectList).toHaveLength(1);
+    expect(projectList[0]!.id).toBe(pid);
+    expect(projectList[0]!.title).toBe('Listed Project');
+    expect(projectList[0]!.taskIds).toEqual([tid]);
+
+    const taskList = parseJson(runCli('--json', 'task', 'list', pid).stdout) as Array<Record<string, unknown>>;
+    expect(taskList).toHaveLength(1);
+    expect(taskList[0]!.id).toBe(tid);
+    expect(taskList[0]!.status).toBe('todo');
+
+    const shown = parseJson(runCli('--json', 'task', 'show', tid).stdout) as Record<string, unknown>;
+    expect(shown.title).toBe('Listed Task');
+
+    const updated = parseJson(runCli('--json', 'task', 'status', tid, 'done').stdout) as Record<string, unknown>;
+    expect(updated.status).toBe('done');
+    expect(updated.completedAt).not.toBeNull();
+
+    const deleted = parseJson(runCli('--json', 'task', 'delete', tid).stdout) as Record<string, unknown>;
+    expect(deleted).toEqual({ deleted: true, id: tid });
+  });
+
+  it('outputs milestone and subtask results as JSON (normal)', () => {
+    const pid = createProject();
+    const tid = createTask(pid);
+
+    const added = parseJson(runCli('--json', 'milestone', 'add', pid, '2026-08-01', 'Launch').stdout) as Record<string, unknown>;
+    expect(added).toMatchObject({ projectId: pid, index: 0, date: '2026-08-01', title: 'Launch', status: 'future' });
+
+    const listed = parseJson(runCli('--json', 'milestone', 'list', pid).stdout) as Array<Record<string, unknown>>;
+    expect(listed).toHaveLength(1);
+    expect(listed[0]!.title).toBe('Launch');
+
+    const updated = parseJson(runCli('--json', 'milestone', 'update', pid, '0', 'active').stdout) as Record<string, unknown>;
+    expect(updated.status).toBe('active');
+
+    const subAdded = parseJson(runCli('--json', 'subtask', 'add', tid, 'step one').stdout) as Record<string, unknown>;
+    expect(subAdded).toEqual({ taskId: tid, index: 0, text: 'step one', done: false });
+
+    const toggled = parseJson(runCli('--json', 'subtask', 'toggle', tid, '0').stdout) as Record<string, unknown>;
+    expect(toggled).toEqual({ taskId: tid, index: 0, text: 'step one', done: true });
+  });
+
+  it('outputs JSON error object with non-zero exit for nonexistent id (failure)', () => {
+    const result = runCli('--json', 'task', 'show', 'task-nope00');
+    expect(result.status).toBe(1);
+    expect(parseJson(result.stdout)).toEqual({ error: 'Task "task-nope00" not found.' });
+    expect(result.stderr).toBe('');
+  });
+
+  it('outputs JSON error for invalid input and does not create files (failure)', () => {
+    const pid = createProject();
+    const before = readdirSync(dir, { recursive: true }).length;
+    const result = runCli('--json', 'task', 'create', pid, 'Bad', '--due', '2026-13-40');
+    expect(result.status).toBe(1);
+    expect(parseJson(result.stdout)).toEqual({ error: 'Invalid due date: 2026-13-40. Use: YYYY-MM-DD' });
+    expect(readdirSync(dir, { recursive: true }).length).toBe(before);
+  });
+});
