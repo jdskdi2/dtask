@@ -315,6 +315,57 @@ taskCmd
     console.log(`Deleted task: ${id}`);
   });
 
+taskCmd
+  .command('move <id> <projectId>')
+  .description('Move a task to another project (use "none" to make it an orphan)')
+  .option('--json', 'Output JSON')
+  .action((id: string, projectId: string) => {
+    const store = getStore();
+    const t = store.getTask(id);
+    if (!t) {
+      fail(`Task "${id}" not found.`);
+      return;
+    }
+    if (projectId !== 'none' && !store.getProject(projectId)) {
+      fail(`Project "${projectId}" not found.`);
+      return;
+    }
+    const moved = store.moveTask(id, projectId === 'none' ? undefined : projectId);
+    if (!moved) {
+      fail(`Task "${id}" not found.`);
+      return;
+    }
+    if (jsonMode) {
+      printJson(taskJson(moved));
+      return;
+    }
+    console.log(`Moved task: ${id} (${moved.title}) → ${projectId}`);
+  });
+
+taskCmd
+  .command('rename <id> <title...>')
+  .description('Rename a task (filename slug follows, id stays stable)')
+  .option('--json', 'Output JSON')
+  .action((id: string, titleParts: string[]) => {
+    const title = titleParts.join(' ').trim();
+    if (!title) {
+      fail('Missing title: provide a new title.');
+      return;
+    }
+    const store = getStore();
+    const t = store.getTask(id);
+    if (!t) {
+      fail(`Task "${id}" not found.`);
+      return;
+    }
+    store.updateTaskTitle(id, title);
+    if (jsonMode) {
+      printJson(taskJson(store.getTask(id)!));
+      return;
+    }
+    console.log(`Renamed task: ${id} (${title})`);
+  });
+
 const milestoneCmd = program.command('milestone').description('Manage project milestones');
 
 milestoneCmd

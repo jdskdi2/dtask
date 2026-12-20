@@ -29,14 +29,18 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
     writeProjectToDisk(p);
   }
 
-  function writeTask(id: string): void {
+  function writeTask(id: string, renameFile = false): void {
     const t = data.tasks[id];
     if (!t) return;
     t.modified = today();
-    writeTaskToDisk(t);
+    writeTaskToDisk(t, { renameFile });
   }
 
-  function commit(projectIds: readonly string[], taskIds: readonly string[]): void {
+  function commit(
+    projectIds: readonly string[],
+    taskIds: readonly string[],
+    renameTaskIds: ReadonlySet<string> = new Set(),
+  ): void {
     const writtenProjects = new Set<string>();
     for (const id of projectIds) {
       if (writtenProjects.has(id)) continue;
@@ -47,7 +51,7 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
     for (const id of taskIds) {
       if (writtenTasks.has(id)) continue;
       writtenTasks.add(id);
-      writeTask(id);
+      writeTask(id, renameTaskIds.has(id));
     }
     emit();
   }
@@ -303,7 +307,40 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       const t = data.tasks[id];
       if (!t) return;
       t.title = title;
-      commit([], [id]);
+      // Title changed through the app: filename slug follows (FR-33).
+      // Id and [[wikilinks]] stay stable.
+      commit([], [id], new Set([id]));
+    },
+
+    /**
+     * Move a task to another project, or to orphan when projectId is
+     * undefined (FR-33). Validates before mutating so a bad id leaves
+     * every file untouched. Returns undefined when task/target missing.
+     */
+    moveTask(id: string, projectId: string | undefined): Task | undefined {
+      const t = data.tasks[id];
+      if (!t) return undefined;
+      const target = projectId ? data.projects[projectId] : undefined;
+      if (projectId && !target) return undefined;
+
+      const affectedProjectIds: string[] = [];
+      for (const p of Object.values(data.projects)) {
+        if (p.taskIds.includes(id)) {
+          p.taskIds = p.taskIds.filter(tid => tid !== id);
+          affectedProjectIds.push(p.id);
+        }
+      }
+      if (target) {
+        target.taskIds.push(id);
+        if (!affectedProjectIds.includes(target.id)) affectedProjectIds.push(target.id);
+        t.project = target.id;
+      } else {
+        delete t.project;
+      }
+      // Projects commit before the task so the target folder exists when
+      // the task file moves into it.
+      commit(affectedProjectIds, [id]);
+      return t;
     },
 
     updateTaskDescription(id: string, description: string): void {

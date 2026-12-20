@@ -27,6 +27,8 @@ dtask <명령> [인자] [옵션]        # bin 설치 시
 | `task create <projectId> <title>` | 작업 생성. `-d, --description <desc>`. 프로젝트 없으면 안내 |
 | `task show <id>` | 제목/ID/상태/부모/설명/인라인·파일 하위 |
 | `task status <id> <status>` | `todo` / `in-progress` / `done`. 그 외 `Invalid status: ...` |
+| `task move <id> <projectId>` | 다른 프로젝트로 이동(파일 위치·frontmatter·양쪽 목록 갱신). `none`이면 프로젝트 없는 orphan으로 이동 |
+| `task rename <id> <title...>` | 제목 변경. 파일명 slug도 함께 바뀌고 ID와 `[[wikilink]]`는 유지 |
 | `task delete <id>` | 작업 삭제 |
 
 ## milestone — 마일스톤 관리

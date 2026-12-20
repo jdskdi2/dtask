@@ -54,10 +54,10 @@
 | FR-30 | CLI 서브태스크 명령어 | `__tests__/unit/cli.test.ts` | 검증됨 |
 | FR-31 | TUI 진입 | `__tests__/unit/entry.test.ts`(no TTY 시 help), `__tests__/ui/app.test.tsx` | 부분 |
 | FR-32 | CLI JSON 출력 | unit/cli.test.ts (--json describe) | 검증됨 |
-| FR-33 | task 이동·이름 변경 | 없음(v2 미구현) | 미구현 |
+| FR-33 | task 이동·이름 변경 | `__tests__/unit/cli.test.ts`(move/rename describe: 이동·orphan·동일 프로젝트·한글 slug·실패 시 무변경) | 검증됨 |
 | FR-34 | CLI 리스크 명령어 | 없음(v2 미구현) | 미구현 |
 
-요약: 검증됨 19, 부분 10, 미검증 2, 미구현 3 (FR-01~FR-34).
+요약: 검증됨 21, 부분 10, 미검증 2, 미구현 1 (FR-01~FR-34).
 
 ## 3. 슬라이스 테스트 기준
 

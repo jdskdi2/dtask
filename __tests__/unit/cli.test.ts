@@ -410,3 +410,127 @@ describe('CLI --json output (FR-32)', () => {
     expect(readdirSync(dir, { recursive: true }).length).toBe(before);
   });
 });
+
+describe('CLI task move/rename (FR-33)', () => {
+  function parseJson(stdout: string): unknown {
+    return JSON.parse(stdout.trim());
+  }
+
+  function snapshot(): Map<string, string> {
+    const result = new Map<string, string>();
+    const walk = (current: string, prefix: string) => {
+      for (const entry of readdirSync(current)) {
+        const full = join(current, entry);
+        const rel = prefix ? `${prefix}/${entry}` : entry;
+        if (entry.endsWith('.md')) {
+          result.set(rel, readFileSync(full, 'utf-8'));
+        } else {
+          try { walk(full, rel); } catch { /* not a directory */ }
+        }
+      }
+    };
+    walk(dir, '');
+    return result;
+  }
+
+  it('moves a task to another project: lists, frontmatter, and file location (normal)', () => {
+    const pidA = createProject('Project A');
+    const pidB = createProject('Project B');
+    const tid = createTask(pidA, 'Movable task');
+    const oldPath = entityPath(tid);
+
+    const moved = runCli('--json', 'task', 'move', tid, pidB);
+    expect(moved.status).toBe(0);
+    expect(parseJson(moved.stdout)).toMatchObject({ id: tid, title: 'Movable task', project: pidB });
+
+    const newPath = entityPath(tid);
+    expect(newPath).not.toBe(oldPath);
+    expect(existsSync(oldPath)).toBe(false);
+    expect(newPath).toContain('Project-B');
+    expect(readEntity(tid)).toContain(`project: ${pidB}`);
+    expect(readEntity(pidA)).not.toContain(`[[${tid}]]`);
+    expect(readEntity(pidB)).toContain(`[[${tid}]]`);
+    expect(runCli('task', 'list', pidA).stdout).toContain('No tasks found.');
+    expect(runCli('task', 'list', pidB).stdout).toContain('Movable task');
+  });
+
+  it('moves a task to orphan with "none" and back (boundary)', () => {
+    const pid = createProject('Home Project');
+    const tid = createTask(pid, 'Orphan bound');
+
+    const orphaned = runCli('--json', 'task', 'move', tid, 'none');
+    expect(orphaned.status).toBe(0);
+    expect(parseJson(orphaned.stdout)).toMatchObject({ id: tid, project: null });
+    // Orphan task file sits at the data root, frontmatter has no project.
+    expect(entityPath(tid)).toBe(join(dir, `${tid}-Orphan-bound.md`));
+    expect(readEntity(tid)).not.toMatch(/^project:/m);
+    expect(readEntity(pid)).not.toContain(`[[${tid}]]`);
+
+    const back = runCli('task', 'move', tid, pid);
+    expect(back.status).toBe(0);
+    expect(back.stdout).toContain(`Moved task: ${tid}`);
+    expect(entityPath(tid)).toContain('Home-Project');
+    expect(readEntity(tid)).toContain(`project: ${pid}`);
+  });
+
+  it('moving to the same project succeeds without duplicating the list entry (boundary)', () => {
+    const pid = createProject('Same Project');
+    const tid = createTask(pid, 'Staying task');
+
+    expect(runCli('task', 'move', tid, pid).status).toBe(0);
+    const occurrences = readEntity(pid).split(`[[${tid}]]`).length - 1;
+    expect(occurrences).toBe(1);
+    expect(readEntity(tid)).toContain(`project: ${pid}`);
+  });
+
+  it('renames a task: title, filename slug, stable id and wikilink (normal)', () => {
+    const pid = createProject('Rename Project');
+    const tid = createTask(pid, 'Old title');
+    const oldPath = entityPath(tid);
+
+    const renamed = runCli('--json', 'task', 'rename', tid, '새', '제목', '테스트');
+    expect(renamed.status).toBe(0);
+    expect(parseJson(renamed.stdout)).toMatchObject({ id: tid, title: '새 제목 테스트', project: pid });
+
+    const newPath = entityPath(tid);
+    expect(newPath).not.toBe(oldPath);
+    expect(existsSync(oldPath)).toBe(false);
+    expect(newPath.endsWith(`${tid}-새-제목-테스트.md`)).toBe(true);
+    expect(readEntity(tid)).toContain('# 새 제목 테스트');
+    expect(readEntity(pid)).toContain(`[[${tid}]]`);
+  });
+
+  it('renaming to the same title succeeds and keeps the file (boundary)', () => {
+    const pid = createProject('Same Title Project');
+    const tid = createTask(pid, '같은 제목');
+
+    const renamed = runCli('task', 'rename', tid, '같은 제목');
+    expect(renamed.status).toBe(0);
+    expect(entityPath(tid).endsWith(`${tid}-같은-제목.md`)).toBe(true);
+    expect(readEntity(tid)).toContain('# 같은 제목');
+  });
+
+  it('fails on nonexistent task/project with no partial writes (failure)', () => {
+    const pid = createProject('Stable Project');
+    const tid = createTask(pid, 'Stable task');
+    const before = snapshot();
+
+    const badTask = runCli('--json', 'task', 'move', 'task-nope00', pid);
+    expect(badTask.status).toBe(1);
+    expect(parseJson(badTask.stdout)).toEqual({ error: 'Task "task-nope00" not found.' });
+
+    const badProject = runCli('--json', 'task', 'move', tid, 'proj-nope00');
+    expect(badProject.status).toBe(1);
+    expect(parseJson(badProject.stdout)).toEqual({ error: 'Project "proj-nope00" not found.' });
+
+    const badRename = runCli('--json', 'task', 'rename', 'task-nope00', 'New title');
+    expect(badRename.status).toBe(1);
+    expect(parseJson(badRename.stdout)).toEqual({ error: 'Task "task-nope00" not found.' });
+
+    const badMoveText = runCli('task', 'move', tid, 'proj-nope00');
+    expect(badMoveText.status).toBe(1);
+    expect(badMoveText.stderr).toContain('not found');
+
+    expect(snapshot()).toEqual(before);
+  });
+});

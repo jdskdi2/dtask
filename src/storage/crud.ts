@@ -188,7 +188,7 @@ export function writeProjectToDisk(p: Project): void {
   writeAndMigrate(target, serializeProject(p), existing?.path);
 }
 
-export function writeTaskToDisk(t: Task): void {
+export function writeTaskToDisk(t: Task, options: { renameFile?: boolean } = {}): void {
   ensureProjectsDir();
   const files = scanEntityFiles();
   const existing = findEntityFile(t.id, files);
@@ -210,8 +210,9 @@ export function writeTaskToDisk(t: Task): void {
     // inventing a folder; it migrates once the project exists and saves.
   }
 
-  // Already in the right folder: keep the filename (external renames survive).
-  const target = existing && dirname(existing.path) === targetDir
+  // Already in the right folder: keep the filename (external renames survive),
+  // unless the title changed through the app and the slug must follow (FR-33).
+  const target = existing && dirname(existing.path) === targetDir && !options.renameFile
     ? existing.path
     : join(targetDir, taskFileName(t));
   writeAndMigrate(target, serializeTask(t), existing?.path);
