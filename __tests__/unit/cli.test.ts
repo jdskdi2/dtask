@@ -659,3 +659,102 @@ describe('CLI task-milestone link (requirements 1.4)', () => {
     expect(readEntity(tid)).not.toMatch(/^milestone:/m);
   }, 30_000);
 });
+
+describe('CLI risk commands (FR-34)', () => {
+  function parseJson(stdout: string): unknown {
+    return JSON.parse(stdout.trim());
+  }
+
+  function snapshot(): Map<string, string> {
+    const files = new Map<string, string>();
+    const walk = (d: string) => {
+      for (const entry of readdirSync(d, { withFileTypes: true })) {
+        const full = join(d, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else files.set(full, readFileSync(full, 'utf-8'));
+      }
+    };
+    walk(dir);
+    return files;
+  }
+
+  it('adds, lists, and updates risks with persisted status (normal)', () => {
+    const pid = createProject();
+
+    const empty = runCli('--json', 'risk', 'list', pid);
+    expect(empty.status).toBe(0);
+    expect(parseJson(empty.stdout)).toEqual([]);
+
+    const emptyText = runCli('risk', 'list', pid);
+    expect(emptyText.stdout).toContain('No risks found.');
+
+    // Severity input is case-insensitive, stored canonical.
+    const added = runCli('--json', 'risk', 'add', pid, 'HIGH', '결제', 'API', '의존성');
+    expect(added.status).toBe(0);
+    expect(parseJson(added.stdout)).toEqual({
+      projectId: pid, index: 0, severity: 'high', status: 'open', description: '결제 API 의존성',
+    });
+    expect(readEntity(pid)).toContain('- [ ] High: 결제 API 의존성');
+
+    const addedText = runCli('risk', 'add', pid, 'low', 'CI 속도');
+    expect(addedText.status).toBe(0);
+    expect(addedText.stdout).toContain(`Added risk to ${pid}: low CI 속도`);
+
+    const listed = runCli('risk', 'list', pid);
+    expect(listed.stdout).toContain('[0] ○ High: 결제 API 의존성');
+    expect(listed.stdout).toContain('[1] ○ Low: CI 속도');
+
+    const progress = runCli('--json', 'risk', 'update', pid, '0', 'progress');
+    expect(progress.status).toBe(0);
+    expect(parseJson(progress.stdout)).toMatchObject({ index: 0, status: 'progress' });
+    expect(readEntity(pid)).toContain('- [p] High: 결제 API 의존성');
+
+    // Skipping a step forward is allowed; same status is a no-op success.
+    expect(runCli('risk', 'update', pid, '0', 'closed').status).toBe(0);
+    expect(runCli('risk', 'update', pid, '0', 'closed').status).toBe(0);
+    expect(readEntity(pid)).toContain('- [x] High: 결제 API 의존성');
+
+    const listedJson = runCli('risk', 'list', pid, '--json');
+    expect(parseJson(listedJson.stdout)).toEqual([
+      { projectId: pid, index: 0, severity: 'high', status: 'closed', description: '결제 API 의존성' },
+      { projectId: pid, index: 1, severity: 'low', status: 'open', description: 'CI 속도' },
+    ]);
+  }, 30_000);
+
+  it('rejects invalid severity/status/backward transition with no partial write (failure)', () => {
+    const pid = createProject();
+    expect(runCli('risk', 'add', pid, 'medium', '디자이너 리소스 부족').status).toBe(0);
+    expect(runCli('risk', 'update', pid, '0', 'closed').status).toBe(0);
+    const before = snapshot();
+
+    const badSeverity = runCli('--json', 'risk', 'add', pid, 'critical', 'nope');
+    expect(badSeverity.status).toBe(1);
+    expect((parseJson(badSeverity.stdout) as Record<string, unknown>).error).toContain('Invalid severity');
+    expect(badSeverity.stderr).toBe('');
+
+    const badStatus = runCli('--json', 'risk', 'update', pid, '0', 'done');
+    expect(badStatus.status).toBe(1);
+    expect((parseJson(badStatus.stdout) as Record<string, unknown>).error).toContain('Invalid status');
+
+    const backward = runCli('--json', 'risk', 'update', pid, '0', 'open');
+    expect(backward.status).toBe(1);
+    expect((parseJson(backward.stdout) as Record<string, unknown>).error).toContain('forward-only');
+
+    const backwardText = runCli('risk', 'update', pid, '0', 'progress');
+    expect(backwardText.status).toBe(1);
+    expect(backwardText.stderr).toContain('forward-only');
+
+    const noProject = runCli('--json', 'risk', 'list', 'proj-nope00');
+    expect(noProject.status).toBe(1);
+    expect((parseJson(noProject.stdout) as Record<string, unknown>).error).toContain('not found');
+
+    const noIndex = runCli('--json', 'risk', 'update', pid, '9', 'progress');
+    expect(noIndex.status).toBe(1);
+    expect((parseJson(noIndex.stdout) as Record<string, unknown>).error).toContain('Risk index 9 not found');
+
+    const badIndex = runCli('--json', 'risk', 'update', pid, '-1', 'progress');
+    expect(badIndex.status).toBe(1);
+
+    expect(snapshot()).toEqual(before);
+  }, 30_000);
+});

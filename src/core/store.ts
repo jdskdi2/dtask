@@ -285,6 +285,15 @@ function createStore(initial: StoreData, initialErrors: ParseError[] = []) {
       return risk;
     },
 
+    updateRiskStatus(projectId: string, index: number, status: RiskStatus): Risk | undefined {
+      const p = data.projects[projectId];
+      const risk = p?.risks[index];
+      if (!p || !risk) return undefined;
+      risk.status = status;
+      commit([projectId], []);
+      return risk;
+    },
+
     removeRisk(projectId: string, index: number): void {
       const p = data.projects[projectId];
       if (!p || index < 0 || index >= p.risks.length) return;

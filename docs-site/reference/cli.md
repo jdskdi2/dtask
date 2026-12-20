@@ -41,6 +41,14 @@ dtask <명령> [인자] [옵션]        # bin 설치 시
 | `milestone update <projectId> <index> <status>` | 마일스톤 상태 변경 (`future`/`active`/`done`) |
 | `milestone set-date <projectId> <index> <date> <reason...>` | 마일스톤 날짜 변경(사유 필수). 연결된 작업의 `milestone` 참조도 새 날짜로 갱신 |
 
+## risk — 리스크 관리
+
+| 명령 | 설명 |
+|------|------|
+| `risk list <projectId>` | 프로젝트 리스크 목록. 인덱스 포함. 없으면 `No risks found.` |
+| `risk add <projectId> <severity> <description...>` | 리스크 추가 (`open` 상태). severity는 `high`/`medium`/`low`(대소문자 무관) |
+| `risk update <projectId> <index> <status>` | 리스크 상태 변경 (`open`/`progress`/`closed`). 단방향이라 역방향 전이는 오류 |
+
 ## subtask — 인라인 하위 작업
 
 | 명령 | 설명 |

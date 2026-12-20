@@ -2,7 +2,7 @@
 import { Command } from 'commander';
 import { getStore, resolveMilestoneRef } from '../core/store.ts';
 import { SYM_DONE, SYM_TODO, statusSym, milestoneStatusSym, riskStatusSym } from '../core/symbols.ts';
-import type { Milestone, MilestoneStatus, Project, Task } from '../core/types.ts';
+import type { Milestone, MilestoneStatus, Project, Risk, RiskSeverity, RiskStatus, Task } from '../core/types.ts';
 import { isValidDateString } from '../core/dateUtils.ts';
 
 const program = new Command();
@@ -64,6 +64,10 @@ function taskJson(t: Task) {
 
 function milestoneJson(projectId: string, index: number, m: Milestone) {
   return { projectId, index, date: m.date, title: m.title, status: m.status };
+}
+
+function riskJson(projectId: string, index: number, r: Risk) {
+  return { projectId, index, severity: r.severity, status: r.status, description: r.description };
 }
 
 // Milestone ref (requirements 1.4): `YYYY-MM-DD`, or `YYYY-MM-DD:title`
@@ -537,6 +541,104 @@ milestoneCmd
       return;
     }
     console.log(`Updated milestone ${index} → ${date}`);
+  });
+
+const riskCmd = program.command('risk').description('Manage project risks');
+
+riskCmd
+  .command('list <projectId>')
+  .description('List risks for a project')
+  .option('--json', 'Output JSON')
+  .action((projectId: string) => {
+    const store = getStore();
+    const p = store.getProject(projectId);
+    if (!p) {
+      fail(`Project "${projectId}" not found.`);
+      return;
+    }
+    if (jsonMode) {
+      printJson(p.risks.map((r, index) => riskJson(projectId, index, r)));
+      return;
+    }
+    if (p.risks.length === 0) {
+      console.log('No risks found.');
+      return;
+    }
+    p.risks.forEach((r, index) => {
+      const severity = r.severity.charAt(0).toUpperCase() + r.severity.slice(1);
+      console.log(`[${index}] ${riskStatusSym(r.status)} ${severity}: ${r.description}`);
+    });
+  });
+
+riskCmd
+  .command('add <projectId> <severity> <description...>')
+  .description('Add a risk to a project (severity: high|medium|low)')
+  .option('--json', 'Output JSON')
+  .action((projectId: string, severityRaw: string, descriptionParts: string[]) => {
+    const severity = severityRaw.toLowerCase();
+    if (!['high', 'medium', 'low'].includes(severity)) {
+      fail(`Invalid severity: ${severityRaw}. Use: high, medium, low`);
+      return;
+    }
+    const description = descriptionParts.join(' ');
+    if (!description) {
+      fail('Missing description: provide a risk description.');
+      return;
+    }
+    const store = getStore();
+    if (!store.getProject(projectId)) {
+      fail(`Project "${projectId}" not found.`);
+      return;
+    }
+    const risk = store.addRisk(projectId, severity as RiskSeverity, description)!;
+    if (jsonMode) {
+      const index = store.getProject(projectId)!.risks.length - 1;
+      printJson(riskJson(projectId, index, risk));
+      return;
+    }
+    console.log(`Added risk to ${projectId}: ${severity} ${description}`);
+  });
+
+// Risk status is forward-only (requirements 4.5): open → progress → closed.
+// Backward transitions are rejected; staying in the same status is a no-op success.
+const RISK_STATUS_ORDER: RiskStatus[] = ['open', 'progress', 'closed'];
+
+riskCmd
+  .command('update <projectId> <index> <status>')
+  .description('Set risk status (open|progress|closed, forward-only)')
+  .option('--json', 'Output JSON')
+  .action((projectId: string, indexRaw: string, statusRaw: string) => {
+    const status = statusRaw.toLowerCase();
+    if (!RISK_STATUS_ORDER.includes(status as RiskStatus)) {
+      fail(`Invalid status: ${statusRaw}. Use: open, progress, closed`);
+      return;
+    }
+    const index = parseIndex(indexRaw);
+    if (index === undefined) {
+      fail(`Invalid index: ${indexRaw}. Use a non-negative integer.`);
+      return;
+    }
+    const store = getStore();
+    const p = store.getProject(projectId);
+    if (!p) {
+      fail(`Project "${projectId}" not found.`);
+      return;
+    }
+    const risk = p.risks[index];
+    if (!risk) {
+      fail(`Risk index ${index} not found in project "${projectId}".`);
+      return;
+    }
+    if (RISK_STATUS_ORDER.indexOf(status as RiskStatus) < RISK_STATUS_ORDER.indexOf(risk.status)) {
+      fail(`Invalid transition: ${risk.status} → ${status}. Risk status is forward-only (open → progress → closed).`);
+      return;
+    }
+    const updated = store.updateRiskStatus(projectId, index, status as RiskStatus)!;
+    if (jsonMode) {
+      printJson(riskJson(projectId, index, updated));
+      return;
+    }
+    console.log(`Updated risk ${index} → ${status}`);
   });
 
 const subtaskCmd = program.command('subtask').description('Manage inline task subtasks');

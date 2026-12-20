@@ -28,7 +28,7 @@
 | FR-04 | 프로젝트 삭제 | `__tests__/store.test.ts`, `__tests__/unit/cli.test.ts` | 검증됨 |
 | FR-05 | 마일스톤 관리 | `__tests__/unit/cli.test.ts`(task-마일스톤 연결·자동 완료·재개·수동 override·날짜 변경 참조 갱신 포함), `__tests__/store.test.ts`, `__tests__/parser.test.ts`(milestone 필드 round-trip) | 검증됨 |
 | FR-06 | 마일스톤 변경 이력 | `__tests__/store.test.ts`, `__tests__/parser.test.ts` | 검증됨 |
-| FR-07 | 리스크 관리 | `__tests__/store.test.ts`(추가·삭제), `__tests__/parser.test.ts` | 부분 |
+| FR-07 | 리스크 관리 | `__tests__/unit/cli.test.ts`(risk describe: 추가·목록·상태 전이·역방향 거부), `__tests__/store.test.ts`(추가·삭제), `__tests__/parser.test.ts` | 검증됨 |
 | FR-08 | 태스크 생성 | `__tests__/unit/cli.test.ts`, `__tests__/store.test.ts`, `__tests__/e2e/tui-to-disk.test.tsx` | 검증됨 |
 | FR-09 | 태스크 목록 조회 | `__tests__/store.test.ts`, `__tests__/unit/cli.test.ts`(빈 목록·없는 프로젝트만) | 부분 |
 | FR-10 | 태스크 상세 조회 | `__tests__/unit/cli.test.ts`(task show), `__tests__/ui/explorer.test.tsx` | 부분 |
@@ -55,9 +55,9 @@
 | FR-31 | TUI 진입 | `__tests__/unit/entry.test.ts`(no TTY 시 help), `__tests__/ui/app.test.tsx` | 부분 |
 | FR-32 | CLI JSON 출력 | unit/cli.test.ts (--json describe) | 검증됨 |
 | FR-33 | task 이동·이름 변경 | `__tests__/unit/cli.test.ts`(move/rename describe: 이동·orphan·동일 프로젝트·한글 slug·실패 시 무변경) | 검증됨 |
-| FR-34 | CLI 리스크 명령어 | 없음(v2 미구현) | 미구현 |
+| FR-34 | CLI 리스크 명령어 | `__tests__/unit/cli.test.ts`(risk describe: 정상/빈 목록/실패 시 무변경/JSON) | 검증됨 |
 
-요약: 검증됨 21, 부분 10, 미검증 2, 미구현 1 (FR-01~FR-34).
+요약: 검증됨 23, 부분 9, 미검증 2, 미구현 0 (FR-01~FR-34).
 
 ## 3. 슬라이스 테스트 기준
 
